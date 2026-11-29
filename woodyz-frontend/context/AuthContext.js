@@ -33,10 +33,12 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await api.get('/api/user/profile');
       setUser(response.data);
+      return response.data;
     } catch (error) {
       console.error('Failed to fetch user profile', error);
       localStorage.removeItem('token');
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -47,8 +49,8 @@ export const AuthProvider = ({ children }) => {
       const response = await api.post('/api/auth/login', { username, password });
       const { token } = response.data;
       localStorage.setItem('token', token);
-      await fetchUserProfile();
-      router.push('/');
+      const profile = await fetchUserProfile();
+      router.push(profile?.role === 'ADMIN' ? '/admin' : '/');
       return { success: true };
     } catch (error) {
       console.error('Login error', error);
