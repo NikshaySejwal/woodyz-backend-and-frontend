@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.woodyzbackend.entity.Order;
 import com.example.woodyzbackend.service.OrderService;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 /**
  * REST controller for managing customer orders. Provides endpoints for
@@ -44,6 +48,7 @@ public class OrderController {
      * @return An iterable of all `Order` entities.
      */
     @GetMapping
+    @ApiResponse(responseCode = "200", description = "All orders", content = @Content(array = @ArraySchema(schema = @Schema(implementation = Order.class))))
     public Iterable<Order> getAllOrders() {
         return orderService.getAllOrders();
     }
@@ -77,6 +82,7 @@ public class OrderController {
      * @return An iterable of orders for the current user.
      */
     @GetMapping("/user/{userId}")
+    @ApiResponse(responseCode = "200", description = "Orders for the authenticated user", content = @Content(array = @ArraySchema(schema = @Schema(implementation = Order.class))))
     public Iterable<Order> getUserOrders(@PathVariable Long userId) {
         return orderService.getOrdersForCurrentUser();
     }
@@ -90,6 +96,7 @@ public class OrderController {
      * entries.
      */
     @GetMapping("/{id}/history")
+    @ApiResponse(responseCode = "200", description = "Order status history", content = @Content(array = @ArraySchema(schema = @Schema(implementation = com.example.woodyzbackend.entity.OrderStatusHistory.class))))
     public ResponseEntity<Iterable<com.example.woodyzbackend.entity.OrderStatusHistory>> getOrderHistory(@PathVariable Long id, Authentication authentication) {
         Order order = orderService.getOrderById(id);
         if (order == null || !orderService.canAccessOrder(order, authentication)) {

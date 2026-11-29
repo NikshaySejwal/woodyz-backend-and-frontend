@@ -74,11 +74,6 @@ public class PaymentController {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(Map.of("error", "Online ordering is not enabled"));
         }
-        if (!stripeService.isConfigured()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("error", "Card payments are temporarily unavailable"));
-        }
-
         try {
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> rawItems = (List<Map<String, Object>>) data.get("items");
@@ -105,6 +100,10 @@ public class PaymentController {
                     return ResponseEntity.badRequest().body("Product is not available");
                 }
                 amount += product.getPrice() * quantity;
+            }
+            if (!stripeService.isConfigured()) {
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .body(Map.of("error", "Card payments are temporarily unavailable"));
             }
             String currency = "inr";
 

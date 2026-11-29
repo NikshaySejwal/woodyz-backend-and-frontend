@@ -1,12 +1,16 @@
 package com.example.woodyzbackend.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 public class UserProfileDTO {
 
     private Long id;
     private String username;
     private String email;
     private String role;
+    @Schema(nullable = true)
     private String address;
+    @Schema(nullable = true)
     private String phone;
     private boolean blacklisted;
 

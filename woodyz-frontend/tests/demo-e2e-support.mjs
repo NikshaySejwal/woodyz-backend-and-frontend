@@ -36,6 +36,9 @@ export async function withDemoUsers(run) {
     }));
 
     await run({ browser, sessions, products, evidence });
+  } catch (error) {
+    console.error(`[browser evidence] ${JSON.stringify(evidence)}`);
+    throw error;
   } finally {
     for (const context of contexts) await context.close();
     await browser.close();

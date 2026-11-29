@@ -1,7 +1,5 @@
 import test from 'node:test';
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   addProductFromDetail,
   createAccountThroughUi,
@@ -9,10 +7,8 @@ import {
 } from './cart-e2e-support.mjs';
 import { withDemoUsers, backendUrl, frontendUrl, queryDatabase, uniqueFixtureName } from './demo-e2e-support.mjs';
 
-const rootEnv = readFileSync(resolve(process.cwd(), '..', '.env'), 'utf8');
-const readLocalSetting = (key) => rootEnv.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1] || '';
-const adminUsername = readLocalSetting('ADMIN_USERNAME') || 'admin';
-const adminPassword = readLocalSetting('ADMIN_PASSWORD');
+const adminUsername = process.env.E2E_ADMIN_USERNAME;
+const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 
 test('three disposable customers place separate local demo orders and raise delivery tickets', { timeout: 180000 }, async () => {
   await withDemoUsers(async ({ browser, sessions, products, evidence }) => {

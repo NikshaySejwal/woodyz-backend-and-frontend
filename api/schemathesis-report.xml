@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites errors="0" failures="1" skipped="0" tests="1" time="1.569346">
+  <testsuite name="schemathesis" hostname="lucky" errors="0" failures="1" skipped="0" tests="1" time="1.569346">
+    <testcase name="GET /api/products" time="1.569346">
+      <failure type="failure">1. Test Case ID: X3zk6h
+
+- Server error
+
+[500] Internal Server Error:
+
+    `&lt;!doctype html&gt;&lt;html lang="en"&gt;&lt;head&gt;&lt;title&gt;HTTP Status 500 – Internal Server Error&lt;/title&gt;&lt;style type="text/css"&gt;body {font-family:Tahoma,Arial,sans-serif;} h1, h2, h3, b {color:white;background-color:#525D76;} h1 {font-size:22px;} h2 {font-size:16px;} h3 {font-size:14px;} p {font-size:12px;} a {color:black;} .line {height:1px;background-color:#525D76;border:none;}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;HTTP Status 500 – Internal Server Error&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;`
+
+Reproduce with:
+
+    curl -X QUERY -H 'Authorization: [Filtered]' 'http://127.0.0.1:18082/api/products?category='</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

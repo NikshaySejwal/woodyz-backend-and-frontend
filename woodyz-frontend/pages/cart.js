@@ -47,6 +47,7 @@ export default function Cart() {
                           <button 
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
                             className="p-2 hover:text-cedar transition-colors"
+                            aria-label="Decrease quantity"
                           >
                             <iconify-icon icon="ph:minus-bold"></iconify-icon>
                           </button>
@@ -54,6 +55,7 @@ export default function Cart() {
                           <button 
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                             className="p-2 hover:text-cedar transition-colors"
+                            aria-label="Increase quantity"
                           >
                             <iconify-icon icon="ph:plus-bold"></iconify-icon>
                           </button>

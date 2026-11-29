@@ -96,13 +96,37 @@ class PaymentControllerTest {
         PaymentController controller = new PaymentController();
         StripeService stripeService = mock(StripeService.class);
         ReflectionTestUtils.setField(controller, "stripeService", stripeService);
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ReflectionTestUtils.setField(controller, "productRepository", productRepository);
+        ReflectionTestUtils.setField(controller, "commerceEnabled", true);
+        when(stripeService.isConfigured()).thenReturn(false);
+        Product product = new Product();
+        product.setPublished(true);
+        when(productRepository.findById(4L)).thenReturn(Optional.of(product));
+
+        ResponseEntity<?> response = controller.createPaymentIntent(
+                Map.of("items", List.of(Map.of("productId", 4L, "quantity", 1))),
+                "123e4567-e89b-12d3-a456-426614174000", null);
+
+        assertEquals(503, response.getStatusCodeValue());
+        assertEquals(Map.of("error", "Card payments are temporarily unavailable"), response.getBody());
+    }
+
+    @Test
+    void createPaymentIntentValidatesQuantityBeforeCheckingStripeAvailability() {
+        PaymentController controller = new PaymentController();
+        StripeService stripeService = mock(StripeService.class);
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ReflectionTestUtils.setField(controller, "stripeService", stripeService);
+        ReflectionTestUtils.setField(controller, "productRepository", productRepository);
         ReflectionTestUtils.setField(controller, "commerceEnabled", true);
         when(stripeService.isConfigured()).thenReturn(false);
 
         ResponseEntity<?> response = controller.createPaymentIntent(
-                Map.of("items", List.of()), "123e4567-e89b-12d3-a456-426614174000", null);
+                Map.of("items", List.of(Map.of("productId", 4L, "quantity", 0))),
+                "123e4567-e89b-12d3-a456-426614174000", null);
 
-        assertEquals(503, response.getStatusCodeValue());
-        assertEquals(Map.of("error", "Card payments are temporarily unavailable"), response.getBody());
+        assertEquals(400, response.getStatusCodeValue());
+        assertEquals("Quantity out of bounds", response.getBody());
     }
 }

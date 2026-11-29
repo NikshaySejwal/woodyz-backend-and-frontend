@@ -47,7 +47,7 @@ test('rapid plus clicks are applied without lost quantity updates', { timeout: 6
     await Promise.all(Array.from({ length: 5 }, () => increase.click()));
     assert.equal(await page.locator('span.w-8.text-center.font-black').innerText(), '6');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('cart') || '[]').map(({ quantity }) => quantity)), [6]);
-    assert.equal(await page.getByText('$74.04', { exact: true }).count(), 3);
+    assert.equal(await page.getByText('₹74.04', { exact: true }).count(), 3);
   });
 });
 

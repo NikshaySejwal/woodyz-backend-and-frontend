@@ -8,7 +8,8 @@
     "start": "next start",
     "test:manufacturing-quote": "node --test tests/manufacturingQuoteValidation.test.mjs",
     "test:e2e:cart": "node --test tests/cart-*.e2e.test.mjs",
-    "test:e2e:demo": "node --test tests/mobile-product-layout.e2e.test.mjs && node --test tests/demo-checkout.e2e.test.mjs"
+    "test:e2e:demo": "node --test tests/mobile-product-layout.e2e.test.mjs && node --test tests/demo-checkout.e2e.test.mjs",
+    "test:pact": "node tests/api.pact.test.mjs"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^6.3.0",
@@ -19,6 +20,7 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@pact-foundation/pact": "17.1.4",
     "autoprefixer": "^10.5.0",
     "playwright": "^1.63.0",
     "postcss": "^8.5.10",

@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-30",
+  "target": "local disposable H2; port 18083; create-drop",
+  "fixturePolicy": "seeded product and order; temporary USER and support ticket created through local API; all records discarded on shutdown",
+  "checks": [
+    {
+      "route": "GET /api/products/{id}",
+      "status": 200,
+      "bodyType": "object",
+      "fields": [
+        "id",
+        "name",
+        "description",
+        "price",
+        "category",
+        "imageUrl",
+        "published"
+      ]
+    },
+    {
+      "route": "GET /api/support/{id}",
+      "status": 200,
+      "bodyType": "object",
+      "fields": [
+        "id",
+        "userId",
+        "username",
+        "subject",
+        "message",
+        "status",
+        "createdAt"
+      ]
+    },
+    {
+      "route": "GET /api/users/{username}",
+      "status": 200,
+      "bodyType": "object",
+      "fields": [
+        "id",
+        "username",
+        "email",
+        "role",
+        "address",
+        "phone",
+        "blacklisted"
+      ]
+    },
+    {
+      "route": "GET /api/orders/{id}",
+      "status": 200,
+      "bodyType": "object",
+      "fields": [
+        "id",
+        "userId",
+        "totalAmount",
+        "status",
+        "customerEmail",
+        "paymentIntentId",
+        "deliveryAddress",
+        "estimatedDeliveryDate",
+        "expectedDeliveryTime",
+        "items"
+      ]
+    },
+    {
+      "route": "GET /api/orders/{id}/history",
+      "status": 200,
+      "bodyType": "array",
+      "items": 3
+    }
+  ]
+}

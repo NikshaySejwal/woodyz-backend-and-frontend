@@ -16,11 +16,25 @@ export const CartProvider = ({ children }) => {
       }
     }
     setIsLoaded(true);
+
+    const syncCart = (event) => {
+      if (event.key !== 'cart') return;
+
+      try {
+        setCartItems(event.newValue ? JSON.parse(event.newValue) : []);
+      } catch (e) {
+        console.error('Failed to parse cart from local storage');
+      }
+    };
+
+    window.addEventListener('storage', syncCart);
+    return () => window.removeEventListener('storage', syncCart);
   }, []);
 
   useEffect(() => {
+    if (!isLoaded) return;
     localStorage.setItem('cart', JSON.stringify(cartItems));
-  }, [cartItems]);
+  }, [cartItems, isLoaded]);
 
   const addToCart = (product) => {
     setCartItems((prevItems) => {

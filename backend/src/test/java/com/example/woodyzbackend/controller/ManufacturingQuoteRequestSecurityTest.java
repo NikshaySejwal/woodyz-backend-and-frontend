@@ -27,12 +27,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.example.woodyzbackend.config.SecurityConfig;
 import com.example.woodyzbackend.dto.ManufacturingQuoteRequestCreateDTO;
 import com.example.woodyzbackend.entity.ManufacturingQuoteRequest;
+import com.example.woodyzbackend.security.CustomAuthEntryPoint;
 import com.example.woodyzbackend.security.JwtTokenProvider;
 import com.example.woodyzbackend.security.PostgresRlsContext;
 import com.example.woodyzbackend.service.ManufacturingQuoteRequestService;
 
 @WebMvcTest(ManufacturingQuoteRequestController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CustomAuthEntryPoint.class})
 @TestPropertySource(properties = {"app.security.require-https=false", "app.rate-limit.enabled=false"})
 @SuppressWarnings("null")
 class ManufacturingQuoteRequestSecurityTest {
@@ -95,7 +96,7 @@ class ManufacturingQuoteRequestSecurityTest {
     @Test
     void anonymousUserCannotAccessAdminListing() throws Exception {
         mockMvc.perform(get("/api/manufacturing/quotes/admin"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

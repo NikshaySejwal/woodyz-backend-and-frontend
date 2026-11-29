@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites errors="0" failures="0" skipped="0" tests="21" time="0.799941">
+  <testsuite name="schemathesis" hostname="lucky" errors="0" failures="0" skipped="0" tests="21" time="0.799941">
+    <testcase name="GET /api/analytics/summary" time="0.213401" />
+    <testcase name="GET /api/config" time="0.014931" />
+    <testcase name="GET /api/coupons" time="0.015424" />
+    <testcase name="GET /api/manufacturing/quotes/admin" time="0.014141" />
+    <testcase name="GET /api/orders" time="0.013071" />
+    <testcase name="GET /api/products" time="0.101700" />
+    <testcase name="GET /api/products/admin" time="0.013806" />
+    <testcase name="GET /api/reviews/user" time="0.019670" />
+    <testcase name="GET /api/support" time="0.011666" />
+    <testcase name="GET /api/support/user" time="0.019341" />
+    <testcase name="GET /api/user/profile" time="0.019431" />
+    <testcase name="GET /api/users/profile" time="0.023049" />
+    <testcase name="GET /uploads/{filename}" time="0.042174" />
+    <testcase name="GET /api/products/{id}" time="0.041715" />
+    <testcase name="GET /api/support/{id}" time="0.037179" />
+    <testcase name="GET /api/users/{username}" time="0.033952" />
+    <testcase name="GET /api/orders/user/{userId}" time="0.032487" />
+    <testcase name="GET /api/reviews/product/{productId}" time="0.032300" />
+    <testcase name="GET /api/reviews/product/{productId}/summary" time="0.037020" />
+    <testcase name="GET /api/orders/{id}" time="0.033045" />
+    <testcase name="GET /api/orders/{id}/history" time="0.030437" />
+  </testsuite>
+</testsuites>

@@ -49,3 +49,4 @@ woodyz-frontend/*.tsbuildinfo
 **/*.pem
 .neon
 node_modules/
+/.venv/

@@ -25,13 +25,14 @@ import org.springframework.test.context.TestPropertySource;
 import com.example.woodyzbackend.config.SecurityConfig;
 import com.example.woodyzbackend.entity.SupportTicket;
 import com.example.woodyzbackend.entity.User;
+import com.example.woodyzbackend.security.CustomAuthEntryPoint;
 import com.example.woodyzbackend.security.JwtTokenProvider;
 import com.example.woodyzbackend.security.PostgresRlsContext;
 import com.example.woodyzbackend.service.SupportTicketService;
 import com.example.woodyzbackend.service.UserService;
 
 @WebMvcTest(SupportTicketController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CustomAuthEntryPoint.class})
 @TestPropertySource(properties = {"app.security.require-https=false", "app.rate-limit.enabled=false"})
 @SuppressWarnings("null")
 class SupportTicketControllerSecurityTest {

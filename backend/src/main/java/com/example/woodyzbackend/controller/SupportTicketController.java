@@ -15,6 +15,10 @@ import com.example.woodyzbackend.entity.SupportTicket;
 import com.example.woodyzbackend.entity.User;
 import com.example.woodyzbackend.service.SupportTicketService;
 import com.example.woodyzbackend.service.UserService;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 /**
  * REST controller for managing customer support tickets. Provides endpoints for
@@ -41,6 +45,7 @@ public class SupportTicketController {
      * @return An iterable of all `SupportTicket` entities.
      */
     @GetMapping
+    @ApiResponse(responseCode = "200", description = "All support tickets", content = @Content(array = @ArraySchema(schema = @Schema(implementation = SupportTicket.class))))
     public Iterable<SupportTicket> getAllTickets() {
         return supportTicketService.getAllTickets();
     }
@@ -52,6 +57,7 @@ public class SupportTicketController {
      * Unauthorized.
      */
     @GetMapping("/user")
+    @ApiResponse(responseCode = "200", description = "Support tickets for the authenticated user", content = @Content(array = @ArraySchema(schema = @Schema(implementation = SupportTicket.class))))
     public ResponseEntity<Iterable<SupportTicket>> getTicketsByUser() {
         User currentUser = userService.getCurrentUser();
         if (currentUser == null) {

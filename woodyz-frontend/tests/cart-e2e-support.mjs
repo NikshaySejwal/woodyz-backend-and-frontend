@@ -154,8 +154,8 @@ export async function assertCartItem(page, product, quantity) {
 }
 
 export async function assertCartTotals(page, itemTotal, cartTotal = itemTotal) {
-  assert.equal(await page.getByText(`$${itemTotal}`, { exact: true }).count(), 3);
-  assert.equal(await page.getByText(`$${cartTotal}`, { exact: true }).count(), 3);
+  assert.equal(await page.getByText(`₹${itemTotal}`, { exact: true }).count(), 3);
+  assert.equal(await page.getByText(`₹${cartTotal}`, { exact: true }).count(), 3);
 }
 
 export async function createAccountThroughUi(page, user) {

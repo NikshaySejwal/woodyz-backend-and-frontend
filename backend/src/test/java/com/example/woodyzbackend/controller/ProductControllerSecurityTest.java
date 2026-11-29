@@ -20,13 +20,14 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.example.woodyzbackend.config.SecurityConfig;
 import com.example.woodyzbackend.entity.Product;
+import com.example.woodyzbackend.security.CustomAuthEntryPoint;
 import com.example.woodyzbackend.security.JwtTokenProvider;
 import com.example.woodyzbackend.security.PostgresRlsContext;
 import com.example.woodyzbackend.service.ProductImageStorageService;
 import com.example.woodyzbackend.service.ProductService;
 
 @WebMvcTest(ProductController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CustomAuthEntryPoint.class})
 @TestPropertySource(properties = {"app.security.require-https=false", "app.rate-limit.enabled=false"})
 class ProductControllerSecurityTest {
 
@@ -53,17 +54,15 @@ class ProductControllerSecurityTest {
     private com.example.woodyzbackend.service.AdminAuditService adminAuditService;
 
     @MockBean
-    @SuppressWarnings("unused")
     private JwtTokenProvider jwtTokenProvider;
 
     @MockBean
-    @SuppressWarnings("unused")
     private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
 
     @Test
     void onlyAdminsCanListDraftProducts() throws Exception {
         mockMvc.perform(get("/api/products/admin"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/api/products/admin").with(user("customer").roles("USER")))
                 .andExpect(status().isForbidden());
@@ -82,6 +81,24 @@ class ProductControllerSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Draft product"))
                 .andExpect(jsonPath("$[0].published").value(false));
+
+        verify(productService).getAllProducts();
+    }
+
+    @Test
+    void validBearerTokenAuthenticatesAdminRequest() throws Exception {
+        org.springframework.security.core.userdetails.UserDetails admin =
+                org.springframework.security.core.userdetails.User.withUsername("admin")
+                        .password("unused")
+                        .roles("ADMIN")
+                        .build();
+        when(jwtTokenProvider.validateJwtToken("test-token")).thenReturn(true);
+        when(jwtTokenProvider.getUsernameFromJwtToken("test-token")).thenReturn("admin");
+        when(userDetailsService.loadUserByUsername("admin")).thenReturn(admin);
+        when(productService.getAllProducts()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/products/admin").header("Authorization", "Bearer test-token"))
+                .andExpect(status().isOk());
 
         verify(productService).getAllProducts();
     }

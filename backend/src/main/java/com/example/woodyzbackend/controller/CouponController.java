@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.woodyzbackend.entity.Coupon;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import com.example.woodyzbackend.repository.CouponRepository;
 
 @RestController
@@ -25,6 +29,7 @@ public class CouponController {
     }
 
     @GetMapping
+    @ApiResponse(responseCode = "200", description = "Available coupons", content = @Content(array = @ArraySchema(schema = @Schema(implementation = Coupon.class))))
     public Iterable<Coupon> getCoupons() {
         return couponRepository.findAll();
     }

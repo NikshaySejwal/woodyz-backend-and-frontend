@@ -93,8 +93,8 @@ test('cart remains after refresh and navigating away and back', { timeout: 60000
   await withCartPage(browser, t, async ({ page, products }) => {
     const [product] = products;
     await addProductFromDetail(page, product);
-    await page.goto('http://localhost:3000/products');
-    await page.goto('http://localhost:3000/cart');
+    await page.goto(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/products`);
+    await page.goto(`${process.env.FRONTEND_URL || 'http://localhost:3000'}/cart`);
     await assertCartItem(page, product, 1);
     await page.reload();
     await assertCartItem(page, product, 1);
