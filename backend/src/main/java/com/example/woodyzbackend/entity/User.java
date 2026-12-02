@@ -29,6 +29,7 @@ public class User {
     private String role = "USER";
     private String address;
     private String phone;
+    @javax.persistence.Column(name = "email_verified", nullable = false, columnDefinition = "boolean not null default false")
     private boolean emailVerified = false;
     private boolean blacklisted;
 
@@ -86,6 +87,14 @@ public class User {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public boolean isBlacklisted() {
