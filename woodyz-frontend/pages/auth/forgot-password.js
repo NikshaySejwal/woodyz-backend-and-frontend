@@ -6,6 +6,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [status, setStatus] = useState(null); // { type: 'success' | 'error', text: string }
   const [submitting, setSubmitting] = useState(false);
@@ -25,7 +26,7 @@ export default function ForgotPassword() {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim() }),
+          body: JSON.stringify({ email: email.trim(), website }),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -85,6 +86,22 @@ export default function ForgotPassword() {
               if (fieldError) setFieldError("");
             }}
           />
+          <input
+            type="text"
+            name="website"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+          />
+          {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
+            <div
+              className="cf-turnstile"
+              data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+            />
+          )}
 
           <button
             type="submit"

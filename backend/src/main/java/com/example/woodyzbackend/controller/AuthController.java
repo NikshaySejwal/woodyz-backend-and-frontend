@@ -102,6 +102,9 @@ public class AuthController {
      */
     @PostMapping("/forgot-password")
     public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        if (request.getWebsite() != null && !request.getWebsite().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Invalid request"));
+        }
         if (passwordResetService != null) {
             passwordResetService.initiateReset(request.getEmail());
         }
@@ -125,8 +128,12 @@ public class AuthController {
         @Email
         private String email;
 
+        private String website;
+
         public String getEmail() { return email; }
         public void setEmail(String email) { this.email = email; }
+        public String getWebsite() { return website; }
+        public void setWebsite(String website) { this.website = website; }
     }
 
     public static class ResetPasswordRequest {

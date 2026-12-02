@@ -63,6 +63,23 @@ class RateLimitFilterTest {
         assertEquals("60", response.getHeader("Retry-After"));
     }
 
+    @Test
+    void rejectsRequestsOverForgotPasswordLimit() throws Exception {
+        StringRedisTemplate redisTemplate = new CountingRedisTemplate(6L);
+        RateLimitFilter filter = new RateLimitFilter(redisTemplate, true);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/forgot-password");
+        request.setRemoteAddr("127.0.0.1");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = (servletRequest, servletResponse) -> {
+            throw new AssertionError("Over-limit forgot-password requests must not reach the application");
+        };
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(429, response.getStatus());
+        assertEquals("900", response.getHeader("Retry-After"));
+    }
+
     private static final class CountingRedisTemplate extends StringRedisTemplate {
         private final Long count;
 

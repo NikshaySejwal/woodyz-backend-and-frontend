@@ -12,6 +12,7 @@ export default function Register() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [website, setWebsite] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -34,7 +35,7 @@ export default function Register() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      const result = await signup(username.trim(), email.trim(), password);
+      const result = await signup(username.trim(), email.trim(), password, website);
       if (result.success) {
         setSuccess('Account created! Redirecting...');
       } else {
@@ -111,6 +112,22 @@ export default function Register() {
                     if (fieldErrors.password) setFieldErrors((f) => ({ ...f, password: '' }));
                   }}
                 />
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+                {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
+                  <div
+                    className="cf-turnstile"
+                    data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+                  />
+                )}
                 <button
                   type="submit"
                   disabled={submitting}

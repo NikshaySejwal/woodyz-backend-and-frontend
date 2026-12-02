@@ -8,6 +8,7 @@ export default function SupportBubble() {
   const [isOpen, setIsOpen] = useState(false);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -22,7 +23,7 @@ export default function SupportBubble() {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      await api.post('/api/support/', { subject, message });
+      await api.post('/api/support/', { subject, message, website });
       setSuccess(true);
       setSubject('');
       setMessage('');
@@ -109,6 +110,16 @@ export default function SupportBubble() {
                     onChange={(e) => setMessage(e.target.value)}
                     className="!px-4 !py-3 !rounded-xl !border-2 !text-sm h-28"
                     placeholder="Ask about shipping, customization, or COD..."
+                  />
+                  <input
+                    type="text"
+                    name="website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
                   />
                   <button
                     disabled={submitting}

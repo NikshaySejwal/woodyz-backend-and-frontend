@@ -114,6 +114,9 @@ public class SupportTicketController {
      */
     @PostMapping({"", "/"})
     public ResponseEntity<SupportTicket> createTicket(@javax.validation.Valid @RequestBody SupportTicketCreateRequestDTO request) {
+        if (request.getWebsite() != null && !request.getWebsite().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
         SupportTicket ticket = new SupportTicket();
         ticket.setSubject(request.getSubject());
         ticket.setMessage(request.getMessage());

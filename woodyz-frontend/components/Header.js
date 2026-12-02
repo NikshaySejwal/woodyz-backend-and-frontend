@@ -140,6 +140,11 @@ const Header = () => {
               Brand Info
             </Link>
           </li>
+          <li>
+            <Link href="/manufacturing" id="nav-manufacturing" className="hover:text-cedar transition-colors border-b-2 border-transparent hover:border-cedar pb-1 no-underline text-charcoal">
+              Manufacturing
+            </Link>
+          </li>
         </ul>
 
         {/* Right Actions */}
@@ -337,6 +342,11 @@ const Header = () => {
               <li>
                 <Link href="/ai" className="flex items-center min-h-[44px] px-3 rounded-xl hover:bg-white text-charcoal no-underline" onClick={() => setMobileMenuOpen(false)}>
                   Brand Info
+                </Link>
+              </li>
+              <li>
+                <Link href="/manufacturing" className="flex items-center min-h-[44px] px-3 rounded-xl hover:bg-white text-charcoal no-underline" onClick={() => setMobileMenuOpen(false)}>
+                  Manufacturing
                 </Link>
               </li>
               <li>

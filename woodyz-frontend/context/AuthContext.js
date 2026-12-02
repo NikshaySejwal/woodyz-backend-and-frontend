@@ -60,9 +60,9 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const signup = async (username, email, password) => {
+  const signup = async (username, email, password, website = '') => {
     try {
-      await api.post('/api/auth/signup', { username, email, password });
+      await api.post('/api/auth/signup', { username, email, password, website });
       // Optionally login automatically or redirect to login
       router.push('/auth/login');
       return { success: true };
