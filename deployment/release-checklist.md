@@ -7,6 +7,7 @@
    - Set `APP_CORS_ALLOWED_ORIGINS` / `FRONTEND_ORIGIN` and `APP_CORS_ALLOW_HTTP_LOCALHOST=false`.
    - Configure GitHub Actions secrets `PRODUCTION_DATABASE_URL` and `BACKUP_ENCRYPTION_PASSPHRASE` for the encrypted daily backup artifact. Artifacts are retained for at most 90 days; keep Render's managed backups enabled for longer-term recovery.
 2. **Pre-Deploy Verification:**
+   - Back up the production database, then apply any pending SQL migrations under `backend/db/postgres/migrations` before deploying when schema auto-update is disabled.
    - Backend tests pass (`./mvnw test` / `mvn test`).
    - Frontend production build passes (`npm run build`).
    - Confirm a recent encrypted backup artifact exists and that its passphrase is stored outside GitHub Actions. The workflow validates the dump before upload.
