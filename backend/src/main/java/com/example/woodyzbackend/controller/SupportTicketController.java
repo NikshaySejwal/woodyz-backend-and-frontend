@@ -9,8 +9,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.domain.Pageable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.woodyzbackend.dto.SupportTicketCreateRequestDTO;
+import com.example.woodyzbackend.dto.ApiPageResponse;
+import com.example.woodyzbackend.config.Pagination;
 import com.example.woodyzbackend.entity.SupportTicket;
 import com.example.woodyzbackend.entity.User;
 import com.example.woodyzbackend.service.SupportTicketService;
@@ -50,6 +54,14 @@ public class SupportTicketController {
         return supportTicketService.getAllTickets();
     }
 
+    @GetMapping(params = "page")
+    public ApiPageResponse<SupportTicket> getAllTicketsPage(@RequestParam(required = false) String status,
+            @RequestParam int page, @RequestParam(defaultValue = "25") int size) {
+        Pageable pageable = Pagination.request(page, size);
+        String selectedStatus = status == null || "All".equalsIgnoreCase(status) ? null : status;
+        return ApiPageResponse.from(supportTicketService.getAllTickets(selectedStatus, pageable));
+    }
+
     /**
      * Retrieves all tickets submitted by the currently authenticated user.
      *
@@ -66,6 +78,17 @@ public class SupportTicketController {
         return ResponseEntity.ok(supportTicketService.getTicketsByUserId(currentUser.getId()));
     }
 
+    @GetMapping(value = "/user", params = "page")
+    public ResponseEntity<ApiPageResponse<SupportTicket>> getTicketsByUserPage(@RequestParam int page,
+            @RequestParam(defaultValue = "20") int size) {
+        User currentUser = userService.getCurrentUser();
+        if (currentUser == null) {
+            return ResponseEntity.status(401).build();
+        }
+        return ResponseEntity.ok(ApiPageResponse.from(
+                supportTicketService.getTicketsByUserId(currentUser.getId(), Pagination.request(page, size))));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<SupportTicket> getTicketById(@PathVariable Long id) {
         User currentUser = userService.getCurrentUser();
@@ -76,7 +99,7 @@ public class SupportTicketController {
         if (ticket == null) {
             return ResponseEntity.notFound().build();
         }
-        if (!ticket.getUserId().equals(currentUser.getId())) {
+        if (ticket.getUserId() == null || !ticket.getUserId().equals(currentUser.getId())) {
             return ResponseEntity.status(403).build();
         }
         return ResponseEntity.ok(ticket);
@@ -90,7 +113,7 @@ public class SupportTicketController {
      * @return A `ResponseEntity` containing the created `SupportTicket`.
      */
     @PostMapping({"", "/"})
-    public ResponseEntity<SupportTicket> createTicket(@RequestBody SupportTicketCreateRequestDTO request) {
+    public ResponseEntity<SupportTicket> createTicket(@javax.validation.Valid @RequestBody SupportTicketCreateRequestDTO request) {
         SupportTicket ticket = new SupportTicket();
         ticket.setSubject(request.getSubject());
         ticket.setMessage(request.getMessage());

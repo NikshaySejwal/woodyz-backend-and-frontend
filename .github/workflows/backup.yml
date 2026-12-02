@@ -1,0 +1,36 @@
+name: Daily PostgreSQL Backup
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install PostgreSQL client and GnuPG
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client gnupg
+
+      - name: Create and encrypt database backup
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          BACKUP_OUTPUT_DIR: backup-output
+        run: bash deployment/backup-postgres.sh
+
+      - name: Store encrypted backup for 90 days
+        uses: actions/upload-artifact@v7
+        with:
+          name: woodyz-postgres-${{ github.run_id }}
+          path: backup-output/*.dump.gpg
+          if-no-files-found: error
+          retention-days: 90

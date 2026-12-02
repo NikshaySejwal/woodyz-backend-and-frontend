@@ -9,6 +9,8 @@ import { Elements } from '@stripe/react-stripe-js';
 import CheckoutForm from '../components/CheckoutForm';
 import OrderSummary from '../components/ui/OrderSummary';
 import FormField from '../components/ui/FormField';
+import FaqAccordion from '../components/ui/FaqAccordion';
+import { getUtmParams } from '../utils/utm';
 import api from '../lib/api';
 import { formatCurrency } from '../lib/currency';
 
@@ -33,6 +35,8 @@ export default function Checkout() {
   const [demoMethod, setDemoMethod] = useState('DEMO_QR');
   const [demoPayment, setDemoPayment] = useState(null);
   const [shipping, setShipping] = useState({ firstName: '', lastName: '', address: '', city: '', zip: '' });
+  const [shippingErrors, setShippingErrors] = useState({});
+  const [checkoutStatus, setCheckoutStatus] = useState(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -61,10 +65,31 @@ export default function Checkout() {
       'checkout-city': 'city',
       'checkout-zip': 'zip',
     }[id];
-    if (field) setShipping((current) => ({ ...current, [field]: value }));
+    if (field) {
+      setShipping((current) => ({ ...current, [field]: value }));
+      if (shippingErrors[field]) setShippingErrors((prev) => ({ ...prev, [field]: '' }));
+    }
   };
 
-  const shippingComplete = Object.values(shipping).every((value) => value.trim().length > 0);
+  const validateShipping = () => {
+    const next = {};
+    if (!shipping.firstName.trim()) next.firstName = 'First name is required.';
+    if (!shipping.lastName.trim()) next.lastName = 'Last name is required.';
+    if (shipping.address.trim().length < 5) next.address = 'Please enter a full street address.';
+    if (!shipping.city.trim()) next.city = 'City is required.';
+    if (!/^[A-Za-z0-9\s-]{4,10}$/.test(shipping.zip.trim())) {
+      next.zip = 'Enter a valid pincode / ZIP code.';
+    }
+    setShippingErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const shippingComplete =
+    shipping.firstName.trim().length > 0 &&
+    shipping.lastName.trim().length > 0 &&
+    shipping.address.trim().length >= 5 &&
+    shipping.city.trim().length > 0 &&
+    /^[A-Za-z0-9\s-]{4,10}$/.test(shipping.zip.trim());
   const deliveryAddress = [
     `${shipping.firstName.trim()} ${shipping.lastName.trim()}`.trim(),
     shipping.address.trim(),
@@ -115,32 +140,41 @@ export default function Checkout() {
     if (!user?.id) {
       return false;
     }
-    if (!shippingComplete) {
-      alert('Please complete your shipping details before paying.');
+    if (!validateShipping()) {
+      setCheckoutStatus({ type: 'error', text: 'Please complete your shipping details before paying.' });
       return false;
     }
 
     setLoading(true);
+    setCheckoutStatus(null);
+    const utm = getUtmParams();
     try {
       await api.post('/api/orders/', {
         paymentIntentId,
         deliveryAddress,
-        items: cartItems.map((item) => ({ productId: item.id, quantity: item.quantity }))
+        items: cartItems.map((item) => ({ productId: item.id, quantity: item.quantity })),
+        ...(Object.keys(utm).length > 0 ? { utm } : {}),
       });
       const cartFingerprint = getCartFingerprint(cartItems);
       window.sessionStorage.removeItem(`woodyz-payment-intent:${user.id}:${cartFingerprint}`);
       window.sessionStorage.removeItem(SHIPPING_SESSION_KEY);
-      alert(paymentIntentId.startsWith('demo_')
-        ? 'Demo order recorded. No payment or email was sent.'
-        : 'Payment Successful! An order confirmation email has been sent.');
+      setCheckoutStatus({
+        type: 'success',
+        text: paymentIntentId.startsWith('demo_')
+          ? 'Demo order recorded. No payment or email was sent.'
+          : 'Payment Successful! An order confirmation email has been sent.',
+      });
       clearCart();
-      router.push('/');
+      setTimeout(() => router.push('/orders'), 1200);
       return true;
     } catch (error) {
       console.error(error);
-      alert(paymentIntentId.startsWith('demo_')
-        ? 'Demo order could not be recorded. Please try again.'
-        : 'Payment successful, but failed to record order. Please contact support.');
+      setCheckoutStatus({
+        type: 'error',
+        text: paymentIntentId.startsWith('demo_')
+          ? 'Demo order could not be recorded. Please try again.'
+          : 'Payment successful, but failed to record order. Please contact support.',
+      });
       return false;
     } finally {
       setLoading(false);
@@ -148,7 +182,12 @@ export default function Checkout() {
   };
 
   const prepareDemoPayment = async () => {
+    if (!validateShipping()) {
+      setCheckoutStatus({ type: 'error', text: 'Please fix the highlighted shipping fields.' });
+      return;
+    }
     setLoading(true);
+    setCheckoutStatus(null);
     try {
       const response = await api.post('/api/payments/demo-intent', {
         method: demoMethod,
@@ -157,7 +196,7 @@ export default function Checkout() {
       setDemoPayment(response.data);
     } catch (error) {
       console.error('Unable to prepare demo payment', error);
-      alert('Unable to prepare demo checkout. Please try again.');
+      setCheckoutStatus({ type: 'error', text: 'Unable to prepare demo checkout. Please try again.' });
     } finally {
       setLoading(false);
     }
@@ -199,7 +238,20 @@ export default function Checkout() {
 
       <section className="py-16 px-6">
         <div className="max-w-6xl mx-auto">
-          <h1 className="font-display text-5xl font-black text-3d mb-12">Checkout</h1>
+          <h1 className="font-display text-5xl font-black text-3d mb-8">Checkout</h1>
+
+          {checkoutStatus && (
+            <div
+              role={checkoutStatus.type === 'error' ? 'alert' : 'status'}
+              className={`mb-8 rounded-2xl border-2 p-4 font-bold text-sm ${
+                checkoutStatus.type === 'error'
+                  ? 'bg-red-100 border-red-500 text-red-700'
+                  : 'bg-green-100 border-green-600 text-green-800'
+              }`}
+            >
+              {checkoutStatus.text}
+            </div>
+          )}
 
           <div className="grid lg:grid-cols-2 gap-16">
             {/* Form */}
@@ -212,14 +264,14 @@ export default function Checkout() {
                     Shipping Details
                   </h2>
                   <form className="space-y-6" onSubmit={(event) => event.preventDefault()}>
-                    <div className="grid grid-cols-2 gap-6">
-                      <FormField label="First Name" id="checkout-first-name" value={shipping.firstName} onChange={updateShipping} required />
-                      <FormField label="Last Name" id="checkout-last-name" value={shipping.lastName} onChange={updateShipping} required />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <FormField label="First Name" id="checkout-first-name" value={shipping.firstName} error={shippingErrors.firstName} onChange={updateShipping} required />
+                      <FormField label="Last Name" id="checkout-last-name" value={shipping.lastName} error={shippingErrors.lastName} onChange={updateShipping} required />
                     </div>
-                    <FormField label="Address" id="checkout-address" value={shipping.address} onChange={updateShipping} required />
-                    <div className="grid grid-cols-2 gap-6">
-                      <FormField label="City" id="checkout-city" value={shipping.city} onChange={updateShipping} required />
-                      <FormField label="ZIP Code" id="checkout-zip" value={shipping.zip} onChange={updateShipping} required />
+                    <FormField label="Address" id="checkout-address" value={shipping.address} error={shippingErrors.address} onChange={updateShipping} required />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <FormField label="City" id="checkout-city" value={shipping.city} error={shippingErrors.city} onChange={updateShipping} required />
+                      <FormField label="ZIP / Pincode" id="checkout-zip" value={shipping.zip} error={shippingErrors.zip} onChange={updateShipping} required />
                     </div>
                     {!shippingComplete && <p className="text-sm font-bold text-charcoal/50">Complete every shipping field before confirming payment.</p>}
                   </form>
@@ -325,6 +377,8 @@ export default function Checkout() {
               </div>
             </div>
           </div>
+
+          <FaqAccordion title="Checkout & Delivery Help" />
         </div>
       </section>
     </>

@@ -2,6 +2,7 @@ package com.example.woodyzbackend.controller;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,6 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -75,14 +78,14 @@ class ProductControllerSecurityTest {
         Product draft = new Product();
         draft.setName("Draft product");
         draft.setPublished(Boolean.FALSE);
-        when(productService.getAllProducts()).thenReturn(List.of(draft));
+        when(productService.getAllProducts(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(draft)));
 
         mockMvc.perform(get("/api/products/admin").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Draft product"))
                 .andExpect(jsonPath("$[0].published").value(false));
 
-        verify(productService).getAllProducts();
+        verify(productService).getAllProducts(any(Pageable.class));
     }
 
     @Test
@@ -95,11 +98,11 @@ class ProductControllerSecurityTest {
         when(jwtTokenProvider.validateJwtToken("test-token")).thenReturn(true);
         when(jwtTokenProvider.getUsernameFromJwtToken("test-token")).thenReturn("admin");
         when(userDetailsService.loadUserByUsername("admin")).thenReturn(admin);
-        when(productService.getAllProducts()).thenReturn(List.of());
+        when(productService.getAllProducts(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(get("/api/products/admin").header("Authorization", "Bearer test-token"))
                 .andExpect(status().isOk());
 
-        verify(productService).getAllProducts();
+        verify(productService).getAllProducts(any(Pageable.class));
     }
 }

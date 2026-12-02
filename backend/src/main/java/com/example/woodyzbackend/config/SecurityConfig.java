@@ -50,7 +50,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration)
+            throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
     }
 
@@ -77,10 +78,39 @@ public class SecurityConfig {
                 )
                 .authorizeRequests()
                 .antMatchers("/actuator/health").permitAll()
-                .antMatchers("/actuator/**").permitAll()
+                .antMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers("/privacy-policy", "/terms-and-conditions").permitAll()
                 .antMatchers("/api/auth/**").permitAll()
+                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/public/manufacturing-content").permitAll()
+                .antMatchers(HttpMethod.GET, "/api/admin/inventory/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "INVENTORY", "READ_ONLY")
+                .antMatchers(HttpMethod.POST, "/api/admin/inventory/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "INVENTORY")
+                .antMatchers(HttpMethod.PUT, "/api/admin/inventory/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "INVENTORY")
+                .antMatchers(HttpMethod.GET, "/api/admin/purchase-orders/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "INVENTORY", "READ_ONLY")
+                .antMatchers(HttpMethod.POST, "/api/admin/purchase-orders/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "INVENTORY")
+                .antMatchers(HttpMethod.PUT, "/api/admin/purchase-orders/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "INVENTORY")
+                .antMatchers(HttpMethod.GET, "/api/admin/parties/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "SALES", "FINANCE", "INVENTORY", "READ_ONLY")
+                .antMatchers(HttpMethod.POST, "/api/admin/parties/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "SALES", "FINANCE", "INVENTORY")
+                .antMatchers(HttpMethod.PUT, "/api/admin/parties/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "SALES", "FINANCE", "INVENTORY")
+                .antMatchers(HttpMethod.DELETE, "/api/admin/parties/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "SALES", "FINANCE", "INVENTORY")
+                .antMatchers(HttpMethod.GET, "/api/admin/billing/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "FINANCE", "READ_ONLY")
+                .antMatchers(HttpMethod.POST, "/api/admin/billing/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "FINANCE")
+                .antMatchers(HttpMethod.PUT, "/api/admin/billing/**")
+                .hasAnyRole("ADMIN", "SUPER_ADMIN", "FINANCE")
+                .antMatchers("/api/admin/**").authenticated()
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/user/profile", "/api/users/profile").authenticated()
-                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/products/admin").hasRole("ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/products/admin").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/products/**").permitAll()
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/uploads/**").permitAll()
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/reviews/product/**").permitAll()
@@ -88,19 +118,19 @@ public class SecurityConfig {
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/reviews/user").authenticated()
                 .antMatchers(org.springframework.http.HttpMethod.POST, "/api/support", "/api/support/").permitAll()
                 .antMatchers(org.springframework.http.HttpMethod.POST, "/api/manufacturing/quotes").permitAll()
-                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/manufacturing/quotes/admin").hasRole("ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/manufacturing/quotes/admin").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/support/user").authenticated()
-                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/support", "/api/support/").hasRole("ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/support", "/api/support/").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/support/{id}").authenticated()
-                .antMatchers(org.springframework.http.HttpMethod.PUT, "/api/support/**").hasRole("ADMIN")
-                .antMatchers(org.springframework.http.HttpMethod.POST, "/api/support/*/message").hasRole("ADMIN")
-                .antMatchers(org.springframework.http.HttpMethod.POST, "/api/products/**").hasRole("ADMIN")
-                .antMatchers(org.springframework.http.HttpMethod.PUT, "/api/products/**").hasRole("ADMIN")
-                .antMatchers(org.springframework.http.HttpMethod.DELETE, "/api/products/**").hasRole("ADMIN")
-                .antMatchers("/api/analytics/**").hasRole("ADMIN")
-                .antMatchers("/api/coupons/**").hasRole("ADMIN")
-                .antMatchers("/api/config/**").hasRole("ADMIN")
-                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/orders").hasRole("ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.PUT, "/api/support/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.POST, "/api/support/*/message").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.POST, "/api/products/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.PUT, "/api/products/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.DELETE, "/api/products/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers("/api/analytics/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers("/api/coupons/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers("/api/config/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .antMatchers(org.springframework.http.HttpMethod.GET, "/api/orders").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/orders/{id}").authenticated()
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/orders/user/**").authenticated()
                 .antMatchers(org.springframework.http.HttpMethod.GET, "/api/orders/{id}/history").authenticated()
@@ -114,11 +144,11 @@ public class SecurityConfig {
         http.addFilterBefore(jwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class);
         http.exceptionHandling().authenticationEntryPoint(customAuthEntryPoint);
 
-        // http.addFilterAfter(rateLimitFilter, JwtAuthenticationFilter.class); // Disabled for debugging
-        // http.addFilterAfter(adminAuditFilter, RateLimitFilter.class); // Disabled to avoid missing order
-        // if (requireHttps) {
-//     http.requiresChannel().anyRequest().requiresSecure();
-// }
+        http.addFilterAfter(rateLimitFilter, JwtAuthenticationFilter.class); // Enabled rate limiting
+        http.addFilterAfter(adminAuditFilter, RateLimitFilter.class);
+        if (requireHttps) {
+            http.requiresChannel().anyRequest().requiresSecure();
+        }
 
         return http.build();
     }
@@ -148,6 +178,38 @@ public class SecurityConfig {
     @Bean
     public FilterRegistrationBean<AdminAuditFilter> adminAuditFilterRegistration(AdminAuditFilter filter) {
         return disabledServletRegistration(filter);
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${app.cors.allowed-origins:}") String allowedOriginsCsv,
+            @Value("${app.frontendOrigin:https://woodyz.in}") String frontendOrigin,
+            @Value("${app.cors.allow-http-localhost:true}") boolean allowHttpLocalhost) {
+        java.util.List<String> origins = new java.util.ArrayList<>();
+        if (allowedOriginsCsv != null && !allowedOriginsCsv.isBlank()) {
+            for (String origin : allowedOriginsCsv.split(",")) {
+                String trimmed = origin.trim();
+                if (!trimmed.isEmpty() && !"*".equals(trimmed)) {
+                    origins.add(trimmed);
+                }
+            }
+        }
+        if (frontendOrigin != null && !frontendOrigin.isBlank() && !"*".equals(frontendOrigin.trim())
+                && !origins.contains(frontendOrigin.trim())) {
+            origins.add(frontendOrigin.trim());
+        }
+        if (allowHttpLocalhost) {
+            if (!origins.contains("http://localhost:3000")) origins.add("http://localhost:3000");
+            if (!origins.contains("http://127.0.0.1:3000")) origins.add("http://127.0.0.1:3000");
+        }
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(origins);
+        config.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type", "Idempotency-Key"));
+        config.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 
     private <T extends javax.servlet.Filter> FilterRegistrationBean<T> disabledServletRegistration(T filter) {

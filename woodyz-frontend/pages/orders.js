@@ -3,22 +3,31 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useAuthGuard } from '../hooks/useAuthGuard';
 import LoadingScreen from '../components/ui/LoadingScreen';
+import ConfirmModal from '../components/ui/ConfirmModal';
 import api from '../lib/api';
 import { formatCurrency } from '../lib/currency';
+import PaginationControls from '../components/ui/PaginationControls';
 
 export default function MyOrders() {
   const { user, isReady } = useAuthGuard();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [orderToCancel, setOrderToCancel] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [orderNotice, setOrderNotice] = useState(null);
+  const [page, setPage] = useState(0);
+  const [pageInfo, setPageInfo] = useState({ totalPages: 0, totalElements: 0 });
 
   useEffect(() => {
-    if (isReady) fetchOrders();
-  }, [isReady, user]);
+    if (isReady) fetchOrders(page);
+  }, [isReady, user, page]);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (pageNumber = page) => {
+    setLoading(true);
     try {
-      const res = await api.get(`/api/orders/user/${user.id}`);
-      setOrders(res.data);
+      const res = await api.get(`/api/orders/user/${user.id}`, { params: { page: pageNumber, size: 20 } });
+      setOrders(res.data.items || []);
+      setPageInfo(res.data);
     } catch (err) {
       console.error("Failed to fetch orders", err);
     } finally {
@@ -40,6 +49,19 @@ export default function MyOrders() {
             <h1 className="font-display text-6xl font-black text-3d mb-2">My Collection</h1>
             <p className="text-xl font-bold text-charcoal/40">A history of your handcrafted treasures.</p>
           </header>
+
+          {orderNotice && (
+            <div
+              role={orderNotice.type === 'error' ? 'alert' : 'status'}
+              className={`mb-8 rounded-2xl border-2 p-4 font-bold text-sm ${
+                orderNotice.type === 'error'
+                  ? 'bg-red-100 border-red-500 text-red-700'
+                  : 'bg-green-100 border-green-600 text-green-800'
+              }`}
+            >
+              {orderNotice.text}
+            </div>
+          )}
 
           {orders.length === 0 ? (
             <div className="bg-white border-4 border-charcoal rounded-[48px] p-20 text-center shadow-[12px_12px_0px_0px_#3A322B]">
@@ -75,18 +97,10 @@ export default function MyOrders() {
                       </div>
                       <div className="flex gap-4 items-center">
                         {order.status === 'Pending' && (
-                          <button 
-                            onClick={async () => {
-                              if (confirm('Are you sure you want to cancel this order?')) {
-                                try {
-                                  await api.put(`/api/orders/${order.id}/status`, { status: 'CANCELLED' });
-                                  fetchOrders();
-                                } catch (e) {
-                                  alert('Failed to cancel order');
-                                }
-                              }
-                            }}
-                            className="text-xs font-black uppercase tracking-widest text-red-500 hover:text-red-700 transition-colors"
+                          <button
+                            type="button"
+                            onClick={() => setOrderToCancel(order)}
+                            className="min-h-[44px] px-2 text-xs font-black uppercase tracking-widest text-red-500 hover:text-red-700 transition-colors"
                           >
                             Cancel
                           </button>
@@ -102,8 +116,36 @@ export default function MyOrders() {
               ))}
             </div>
           )}
+          <PaginationControls page={page} totalPages={pageInfo.totalPages} onPageChange={setPage} />
         </div>
       </section>
+
+      <ConfirmModal
+        isOpen={Boolean(orderToCancel)}
+        title="Cancel order?"
+        message={orderToCancel ? `Are you sure you want to cancel Order #${orderToCancel.id}? This cannot be undone.` : ''}
+        confirmLabel="Cancel Order"
+        loading={cancelling}
+        onCancel={() => setOrderToCancel(null)}
+        onConfirm={async () => {
+          if (!orderToCancel) return;
+          setCancelling(true);
+          setOrderNotice(null);
+          try {
+            await api.put(`/api/orders/${orderToCancel.id}/status`, { status: 'CANCELLED' });
+            setOrderNotice({ type: 'success', text: `Order #${orderToCancel.id} has been cancelled.` });
+            await fetchOrders();
+          } catch (e) {
+            setOrderNotice({
+              type: 'error',
+              text: e?.response?.data?.message || 'Failed to cancel order. Please try again.',
+            });
+          } finally {
+            setCancelling(false);
+            setOrderToCancel(null);
+          }
+        }}
+      />
     </>
   );
 }

@@ -6,7 +6,7 @@ import api from '../../lib/api';
 import { useAuthGuard } from '../../hooks/useAuthGuard';
 
 export default function AdminConfig() {
-  const { isReady: authReady } = useAuthGuard({ requiredRole: 'ADMIN', redirectTo: '/' });
+  const { isReady: authReady } = useAuthGuard({ requiredRole: ['ADMIN', 'SUPER_ADMIN'], redirectTo: '/' });
   const [config, setConfig] = useState(null);
   const [fetching, setFetching] = useState(true);
 

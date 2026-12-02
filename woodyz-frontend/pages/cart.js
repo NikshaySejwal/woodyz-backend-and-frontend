@@ -1,13 +1,16 @@
+import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCart } from '../context/CartContext';
 import OrderSummary from '../components/ui/OrderSummary';
+import ConfirmModal from '../components/ui/ConfirmModal';
 import { formatCurrency } from '../lib/currency';
 
 export default function Cart() {
   const router = useRouter();
   const { cartItems, updateQuantity, removeFromCart, cartTotal, cartCount, isLoaded } = useCart();
+  const [itemToRemove, setItemToRemove] = useState(null);
   const commerceEnabled = process.env.NEXT_PUBLIC_COMMERCE_ENABLED === 'true';
 
   if (!isLoaded) {
@@ -60,9 +63,10 @@ export default function Cart() {
                             <iconify-icon icon="ph:plus-bold"></iconify-icon>
                           </button>
                         </div>
-                        <button 
-                          onClick={() => removeFromCart(item.id)}
-                          className="text-xs font-black uppercase tracking-widest text-red-500 hover:underline"
+                        <button
+                          type="button"
+                          onClick={() => setItemToRemove(item)}
+                          className="min-h-[44px] px-2 text-xs font-black uppercase tracking-widest text-red-500 hover:underline"
                         >
                           Remove
                         </button>
@@ -134,6 +138,18 @@ export default function Cart() {
           )}
         </div>
       </section>
+
+      <ConfirmModal
+        isOpen={Boolean(itemToRemove)}
+        title="Remove from cart?"
+        message={itemToRemove ? `Remove "${itemToRemove.name}" from your bag?` : ''}
+        confirmLabel="Remove Item"
+        onCancel={() => setItemToRemove(null)}
+        onConfirm={() => {
+          if (itemToRemove) removeFromCart(itemToRemove.id);
+          setItemToRemove(null);
+        }}
+      />
     </>
   );
 }

@@ -43,4 +43,5 @@ public class ManufacturingQuoteRequestController {
                 .collect(Collectors.toList());
         return ResponseEntity.ok(response);
     }
+
 }

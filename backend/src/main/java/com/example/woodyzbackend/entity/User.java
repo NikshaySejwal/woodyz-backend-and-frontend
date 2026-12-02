@@ -4,12 +4,19 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.Index;
 import javax.persistence.Table;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
-@Table(name = "users") // 'user' is a reserved keyword in PostgreSQL
+@Table(
+    name = "users",
+    indexes = {
+        @Index(name = "idx_users_username", columnList = "username"),
+        @Index(name = "idx_users_email", columnList = "email")
+    }
+) // 'user' is a reserved keyword in PostgreSQL
 public class User {
 
     @Id
@@ -22,6 +29,7 @@ public class User {
     private String role = "USER";
     private String address;
     private String phone;
+    private boolean emailVerified = false;
     private boolean blacklisted;
 
     public Long getId() {

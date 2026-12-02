@@ -7,9 +7,7 @@ import Seo, { siteUrl } from '../components/Seo';
 import axios from 'axios';
 import { getServerApiBaseUrl } from '../lib/api';
 
-export default function Home({ products = [], catalogError }) {
-  const categories = [...new Set(products.map((product) => product.category).filter(Boolean))];
-
+export default function Home({ products = [], categories = [], catalogError }) {
   return (
     <>
       <Seo
@@ -41,14 +39,23 @@ export default function Home({ products = [], catalogError }) {
 export async function getServerSideProps() {
   const backendUrl = getServerApiBaseUrl();
   if (!backendUrl) {
-    return { props: { products: [], catalogError: true } };
+    return { props: { products: [], categories: [], catalogError: true } };
   }
 
   try {
-    const response = await axios.get(`${backendUrl}/api/products`);
-    return { props: { products: response.data || [], catalogError: false } };
+    const [productsResponse, categoriesResponse] = await Promise.all([
+      axios.get(`${backendUrl}/api/products`, { params: { page: 0, size: 8 } }),
+      axios.get(`${backendUrl}/api/products/categories`),
+    ]);
+    return {
+      props: {
+        products: productsResponse.data.items || [],
+        categories: categoriesResponse.data || [],
+        catalogError: false,
+      },
+    };
   } catch (error) {
     console.error('Homepage product fetch failed:', error.message);
-    return { props: { products: [], catalogError: true } };
+    return { props: { products: [], categories: [], catalogError: true } };
   }
 }

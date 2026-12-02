@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -35,6 +37,8 @@ import com.stripe.model.Event;
 @RestController
 @RequestMapping("/api/payments")
 public class PaymentController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(PaymentController.class);
 
     @Autowired
     private StripeService stripeService;
@@ -116,9 +120,9 @@ public class PaymentController {
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            Map<String, String> error = new HashMap<>();
-            error.put("error", "Unable to create payment intent: " + e.getMessage());
-            return ResponseEntity.badRequest().body(error);
+            LOGGER.error("Unable to create Stripe payment intent", e);
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Unable to create payment intent. Please check the request and try again."));
         }
     }
 

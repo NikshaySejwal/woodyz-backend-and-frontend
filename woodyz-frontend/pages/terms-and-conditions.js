@@ -29,8 +29,9 @@ export default function TermsAndConditions() {
       </Head>
       <section className="py-16 px-6">
         <article className="max-w-4xl mx-auto bg-white border-4 border-charcoal rounded-[40px] p-8 lg:p-12 shadow-[8px_8px_0px_0px_#3A322B]">
-          <p className="text-xs font-black uppercase tracking-[0.3em] text-cedar mb-4">WOODYZ policies</p>
-          <h1 className="font-display text-5xl font-black text-3d mb-6">Terms and Conditions</h1>
+          <p className="text-xs font-black uppercase tracking-[0.3em] text-cedar mb-2">WOODYZ policies</p>
+          <h1 className="font-display text-5xl font-black text-3d mb-4">Terms and Conditions</h1>
+          <p className="inline-block text-xs font-black uppercase tracking-widest bg-cream border-2 border-charcoal px-3 py-1 rounded-full mb-6">Last updated: December 1, 2026</p>
           <p className="font-bold text-charcoal/60 mb-10">These are baseline website terms with clearly marked configuration placeholders. The administrator should complete the commercial terms and obtain legal review before launch.</p>
           <div className="space-y-8">
             {sections.map(([title, text]) => (

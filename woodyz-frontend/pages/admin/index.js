@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import AdminLayout from '../../components/admin/AdminLayout';
-import LoadingScreen from '../../components/ui/LoadingScreen';
 import api from '../../lib/api';
 import { resolveAssetUrl } from '../../lib/api';
 import { useAuthGuard } from '../../hooks/useAuthGuard';
 import { formatCurrency } from '../../lib/currency';
+import DataTable from '../../components/admin/DataTable';
 
 const createProductDraft = () => ({
   name: 'Draft product - replace before publishing',
@@ -17,31 +18,59 @@ const createProductDraft = () => ({
 });
 
 export default function AdminDashboard() {
-  const { isReady: authReady } = useAuthGuard({ requiredRole: 'ADMIN', redirectTo: '/' });
+  const { isReady: authReady } = useAuthGuard({ requiredRole: ['ADMIN', 'SUPER_ADMIN'], redirectTo: '/' });
+  const router = useRouter();
   const [products, setProducts] = useState([]);
+  const [productPage, setProductPage] = useState(0);
+  const [productPageInfo, setProductPageInfo] = useState({ totalElements: 0, totalPages: 0 });
   const [fetching, setFetching] = useState(true);
   const [stats, setStats] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [imageFile, setImageFile] = useState(null);
   const [newProduct, setNewProduct] = useState(createProductDraft);
+  const [fetchError, setFetchError] = useState('');
+  const [publicationFilter, setPublicationFilter] = useState('');
 
   useEffect(() => {
     if (!authReady) return;
-    fetchData();
-  }, [authReady]);
+    fetchData(productPage);
+  }, [authReady, productPage]);
 
-  const fetchData = async () => {
+  useEffect(() => {
+    if (router.query.create === 'product') {
+      setNewProduct(createProductDraft());
+      setImageFile(null);
+      setIsModalOpen(true);
+    }
+  }, [router.query.create]);
+
+  const fetchData = async (page = productPage) => {
+    setFetching(true);
+    setFetchError('');
     try {
       const [productsRes, statsRes] = await Promise.all([
-        api.get('/api/products/admin'),
+        api.get('/api/products/admin', { params: { page, size: 25 } }),
         api.get('/api/analytics/summary')
       ]);
-      setProducts(productsRes.data);
+      setProducts(productsRes.data.items || []);
+      setProductPageInfo(productsRes.data);
       setStats(statsRes.data);
     } catch (error) {
       console.error('Failed to fetch data', error);
+      setFetchError('Product or analytics data could not be loaded.');
     } finally {
       setFetching(false);
+    }
+  };
+
+  const handleBulkDelete = async (selectedProducts) => {
+    if (!confirm(`Delete ${selectedProducts.length} selected products?`)) return;
+    try {
+      await Promise.all(selectedProducts.map((product) => api.delete(`/api/products/${product.id}`)));
+      await fetchData(productPage);
+    } catch (error) {
+      alert('Some products could not be deleted. Refresh the list and review the remaining records.');
+      await fetchData(productPage);
     }
   };
 
@@ -49,7 +78,7 @@ export default function AdminDashboard() {
     if (confirm('Are you sure you want to delete this product?')) {
       try {
         await api.delete(`/api/products/${id}`);
-        setProducts(products.filter(p => p.id !== id));
+        await fetchData(productPage);
       } catch (error) {
         alert('Failed to delete product');
       }
@@ -73,14 +102,12 @@ export default function AdminDashboard() {
         published: newProduct.published !== false,
       };
       
-      let response;
       if (newProduct.id) {
-        response = await api.put(`/api/products/${newProduct.id}`, payload);
-        setProducts(products.map(p => p.id === newProduct.id ? response.data : p));
+        await api.put(`/api/products/${newProduct.id}`, payload);
       } else {
-        response = await api.post('/api/products/', payload);
-        setProducts([...products, response.data]);
+        await api.post('/api/products/', payload);
       }
+      await fetchData(productPage);
       
       setIsModalOpen(false);
       setImageFile(null);
@@ -92,15 +119,13 @@ export default function AdminDashboard() {
     }
   };
 
-  if (fetching) return <LoadingScreen message="Securing Dashboard..." />;
-
   return (
     <>
       <Head>
         <title>Admin Dashboard | WOODYZ Admin</title>
       </Head>
 
-      <AdminLayout activeTab="inventory" isReady={!fetching}>
+      <AdminLayout activeTab="products">
         <main>
           <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
             <div>
@@ -124,7 +149,7 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
             <div className="bg-white border-4 border-charcoal rounded-3xl p-6 shadow-[6px_6px_0px_0px_#3A322B]">
               <p className="text-xs font-black uppercase tracking-widest text-charcoal/40 mb-1">Total Products</p>
-              <p className="text-4xl font-black text-cedar">{products.length}</p>
+              <p className="text-4xl font-black text-cedar">{productPageInfo.totalElements}</p>
             </div>
             <div className="bg-white border-4 border-charcoal rounded-3xl p-6 shadow-[6px_6px_0px_0px_#3A322B]">
               <p className="text-xs font-black uppercase tracking-widest text-charcoal/40 mb-1">Total Revenue</p>
@@ -136,77 +161,35 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Product Table */}
-          <div className="bg-white border-4 border-charcoal rounded-[32px] overflow-hidden shadow-[8px_8px_0px_0px_#3A322B]">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-charcoal text-white uppercase text-[10px] tracking-[0.2em] font-black">
-                  <th className="px-8 py-6">Product</th>
-                  <th className="px-8 py-6">Price</th>
-                  <th className="px-8 py-6">Category</th>
-                  <th className="px-8 py-6 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y-4 divide-charcoal/5">
-                {products.map((product) => (
-                  <tr key={product.id} className="hover:bg-cream/30 transition-colors">
-                    <td className="px-8 py-6">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-cream rounded-xl border-2 border-charcoal/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                          {product.imageUrl ? (
-                            <img src={resolveAssetUrl(product.imageUrl)} alt={`WOODYZ ${product.name}`} className="w-full h-full object-cover" />
-                          ) : (
-                            <iconify-icon icon="ph:cube-bold" class="text-2xl text-cedar/30"></iconify-icon>
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-black text-sm">{product.name}</p>
-                          <span className={`inline-block mt-1 px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
-                            product.published === false ? 'bg-orange/20 text-orange' : 'bg-sage/20 text-sage'
-                          }`}>
-                            {product.published === false ? 'Draft' : 'Published'}
-                          </span>
-                          <p className="text-xs font-bold text-charcoal/40 truncate max-w-xs">{product.description}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-8 py-6">
-                      <span className="font-black text-cedar">{formatCurrency(product.price)}</span>
-                    </td>
-                    <td className="px-8 py-6">
-                      <span className="bg-sage/20 text-sage border-2 border-sage/30 px-3 py-1 rounded-full text-[10px] font-black uppercase">{product.category || 'Wooden Toy'}</span>
-                    </td>
-                    <td className="px-8 py-6 text-right">
-                      <div className="flex items-center justify-end gap-3">
-                        <button 
-                          onClick={() => {
-                            setNewProduct({
-                              ...product,
-                              price: String(product.price),
-                              published: product.published !== false,
-                            });
-                            setImageFile(null);
-                            setIsModalOpen(true);
-                          }}
-                          className="p-2 hover:bg-cedar/10 rounded-lg text-cedar transition-colors" 
-                          title="Edit"
-                        >
-                          <iconify-icon icon="ph:pencil-simple-bold" class="text-xl"></iconify-icon>
-                        </button>
-                        <button 
-                          onClick={() => handleDelete(product.id)}
-                          className="p-2 hover:bg-red-500/10 rounded-lg text-red-500 transition-colors" 
-                          title="Delete"
-                        >
-                          <iconify-icon icon="ph:trash-bold" class="text-xl"></iconify-icon>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            rows={products}
+            loading={fetching}
+            error={fetchError}
+            onRetry={() => fetchData(productPage)}
+            emptyMessage="No products found."
+            pagination={{
+              page: productPage,
+              totalPages: productPageInfo.totalPages,
+              totalElements: productPageInfo.totalElements,
+              onPageChange: setProductPage,
+            }}
+            bulkActions={[{ label: 'Delete selected', onClick: handleBulkDelete }]}
+            filters={[{
+              key: 'published',
+              label: 'Publication',
+              value: publicationFilter,
+              options: [{ value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }],
+              onChange: setPublicationFilter,
+              matches: (product, value) => (product.published === false ? 'draft' : 'published') === value,
+            }]}
+            columns={[
+              { key: 'name', label: 'Product', searchValue: (product) => `${product.name} ${product.description || ''}`, render: (product) => <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-slate-100">{product.imageUrl ? <img src={resolveAssetUrl(product.imageUrl)} alt="" className="h-full w-full object-cover" /> : <iconify-icon icon="ph:cube-bold" class="text-xl text-slate-400" />}</div><div><p className="font-bold text-slate-900">{product.name}</p><p className="max-w-xs truncate text-xs text-slate-500">{product.description}</p></div></div> },
+              { key: 'price', label: 'Price', render: (product) => <span className="font-semibold">{formatCurrency(product.price)}</span> },
+              { key: 'category', label: 'Category', render: (product) => product.category || 'Uncategorized' },
+              { key: 'published', label: 'Status', render: (product) => <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${product.published === false ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>{product.published === false ? 'Draft' : 'Published'}</span> },
+              { key: 'actions', label: 'Actions', sortable: false, render: (product) => <div className="flex gap-2"><button type="button" onClick={() => { setNewProduct({ ...product, price: String(product.price), published: product.published !== false }); setImageFile(null); setIsModalOpen(true); }} className="rounded-lg px-2 py-1 font-bold text-slate-700 hover:bg-slate-100">Edit</button><button type="button" onClick={() => handleDelete(product.id)} className="rounded-lg px-2 py-1 font-bold text-red-700 hover:bg-red-50">Delete</button></div> },
+            ]}
+          />
         </main>
 
         {/* Add/Edit Product Modal */}

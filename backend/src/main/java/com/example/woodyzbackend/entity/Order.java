@@ -7,6 +7,7 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.Index;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 import javax.persistence.UniqueConstraint;
@@ -14,7 +15,14 @@ import javax.persistence.UniqueConstraint;
 import com.example.woodyzbackend.dto.CheckoutItemRequest;
 
 @Entity
-@Table(name = "orders", uniqueConstraints = @UniqueConstraint(name = "uk_orders_payment_intent_id", columnNames = "payment_intent_id")) // 'order' is a reserved keyword in PostgreSQL
+@Table(
+    name = "orders",
+    uniqueConstraints = @UniqueConstraint(name = "uk_orders_payment_intent_id", columnNames = "payment_intent_id"),
+    indexes = {
+        @Index(name = "idx_orders_user_id", columnList = "userId"),
+        @Index(name = "idx_orders_status", columnList = "status")
+    }
+) // 'order' is a reserved keyword in PostgreSQL
 public class Order {
 
     @Id

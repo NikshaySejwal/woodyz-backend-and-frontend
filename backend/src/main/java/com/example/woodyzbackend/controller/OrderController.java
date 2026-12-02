@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.woodyzbackend.entity.Order;
+import com.example.woodyzbackend.config.Pagination;
+import com.example.woodyzbackend.dto.ApiPageResponse;
 import com.example.woodyzbackend.service.OrderService;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -53,6 +56,13 @@ public class OrderController {
         return orderService.getAllOrders();
     }
 
+    @GetMapping(params = "page")
+    public ApiPageResponse<Order> getAllOrdersPage(@org.springframework.web.bind.annotation.RequestParam int page,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "25") int size) {
+        Pageable pageable = Pagination.request(page, size);
+        return ApiPageResponse.from(orderService.getAllOrders(pageable));
+    }
+
     /**
      * Retrieves a specific order by its ID, verifying the authenticated user
      * has permission to view it.
@@ -85,6 +95,13 @@ public class OrderController {
     @ApiResponse(responseCode = "200", description = "Orders for the authenticated user", content = @Content(array = @ArraySchema(schema = @Schema(implementation = Order.class))))
     public Iterable<Order> getUserOrders(@PathVariable Long userId) {
         return orderService.getOrdersForCurrentUser();
+    }
+
+    @GetMapping(value = "/user/{userId}", params = "page")
+    public ApiPageResponse<Order> getUserOrdersPage(@PathVariable Long userId,
+            @org.springframework.web.bind.annotation.RequestParam int page,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size) {
+        return ApiPageResponse.from(orderService.getOrdersForCurrentUser(Pagination.request(page, size)));
     }
 
     /**

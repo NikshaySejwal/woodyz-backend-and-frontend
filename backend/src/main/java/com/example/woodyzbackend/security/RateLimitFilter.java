@@ -89,7 +89,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         String path = request.getRequestURI();
         if ("POST".equalsIgnoreCase(request.getMethod())
-                && ("/api/auth/login".equals(path) || "/api/auth/signup".equals(path))) {
+                && ("/api/auth/login".equals(path) || "/api/auth/signup".equals(path)
+                        || "/api/auth/forgot-password".equals(path)
+                        || "/api/auth/reset-password".equals(path))) {
             return new Limit("auth", 5, LONG_WINDOW_SECONDS, true);
         }
         if ("POST".equalsIgnoreCase(request.getMethod())

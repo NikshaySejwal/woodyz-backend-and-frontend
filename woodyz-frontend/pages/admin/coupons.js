@@ -6,7 +6,7 @@ import api from '../../lib/api';
 import { useAuthGuard } from '../../hooks/useAuthGuard';
 
 export default function AdminCoupons() {
-  const { isReady: authReady } = useAuthGuard({ requiredRole: 'ADMIN', redirectTo: '/' });
+  const { isReady: authReady } = useAuthGuard({ requiredRole: ['ADMIN', 'SUPER_ADMIN'], redirectTo: '/' });
   const [coupons, setCoupons] = useState([]);
   const [fetching, setFetching] = useState(true);
   const [newCoupon, setNewCoupon] = useState({ code: '', discountPercent: '', expiresAt: '' });

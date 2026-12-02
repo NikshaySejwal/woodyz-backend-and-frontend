@@ -22,6 +22,9 @@ class PostgresRlsInitializerTest {
         assertTrue(jdbcTemplate.statements.stream().anyMatch(sql -> sql.contains("woodyz_orders_read")));
         assertTrue(jdbcTemplate.statements.stream().anyMatch(sql -> sql.contains("woodyz_support_insert")));
         assertTrue(jdbcTemplate.statements.stream().anyMatch(sql -> sql.contains("woodyz_audit_insert")));
+        assertTrue(jdbcTemplate.statements.stream().anyMatch(sql -> sql.equals("ALTER TABLE stock_movements FORCE ROW LEVEL SECURITY")));
+        assertTrue(jdbcTemplate.statements.stream().anyMatch(sql -> sql.contains("woodyz_stock_movements_insert")));
+        assertTrue(jdbcTemplate.statements.stream().anyMatch(sql -> sql.contains("woodyz_billing_payments_insert")));
     }
 
     private static final class RecordingJdbcTemplate extends JdbcTemplate {

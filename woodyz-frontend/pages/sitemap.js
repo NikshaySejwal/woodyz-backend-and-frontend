@@ -1,16 +1,15 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import axios from 'axios';
 import { siteUrl } from '../components/Seo';
 import { getServerApiBaseUrl } from '../lib/api';
+import { getAllCatalogProducts } from '../lib/catalog';
 
 export async function getServerSideProps() {
   const backendUrl = getServerApiBaseUrl();
   let products = [];
   if (backendUrl) {
     try {
-      const response = await axios.get(`${backendUrl}/api/products`);
-      products = response.data || [];
+      products = await getAllCatalogProducts(backendUrl);
     } catch (error) {
       console.error('HTML sitemap product fetch failed:', error.message);
     }

@@ -41,4 +41,38 @@ class AdminAuditFilterTest {
 
         verify(auditService).record("admin", "PUT /api/users", "users", 12L, 204);
     }
+
+    @Test
+    void recordsManufacturingActionsForScopedStaffRole() throws Exception {
+        AdminAuditService auditService = org.mockito.Mockito.mock(AdminAuditService.class);
+        AdminAuditFilter filter = new AdminAuditFilter(auditService);
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                "staff", null, List.of(new SimpleGrantedAuthority("ROLE_MANUFACTURING")));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        MockHttpServletRequest request = new MockHttpServletRequest("PUT", "/api/admin/manufacturing/quotes/12");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = (servletRequest, servletResponse) -> {
+        };
+
+        filter.doFilter(request, response, chain);
+
+        verify(auditService).record("staff", "PUT /api/manufacturing", "manufacturing", 12L, 200);
+    }
+
+    @Test
+    void doesNotAuditLegacyRoutesForScopedStaffRole() throws Exception {
+        AdminAuditService auditService = org.mockito.Mockito.mock(AdminAuditService.class);
+        AdminAuditFilter filter = new AdminAuditFilter(auditService);
+        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                "staff", null, List.of(new SimpleGrantedAuthority("ROLE_MANUFACTURING")));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/products/admin");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = (servletRequest, servletResponse) -> {
+        };
+
+        filter.doFilter(request, response, chain);
+
+        org.mockito.Mockito.verifyNoInteractions(auditService);
+    }
 }

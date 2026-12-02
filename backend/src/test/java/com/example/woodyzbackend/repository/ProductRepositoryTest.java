@@ -8,6 +8,9 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import com.example.woodyzbackend.entity.Product;
 
@@ -37,6 +40,23 @@ class ProductRepositoryTest {
 
         assertEquals(Set.of("Published item", "Legacy item", "Other category"), allPublicNames);
         assertEquals(Set.of("Published item", "Legacy item"), toyNames);
+    }
+
+    @Test
+    void pagedPublicSearchReturnsOnlyPublishedMatchesAndTotalCount() {
+        productRepository.saveAll(java.util.List.of(
+                product("Wooden toy one", "Toys", true),
+                product("Wooden toy two", "Toys", true),
+                product("Wooden toy draft", "Toys", false),
+                product("Puzzle", "Puzzles", true)));
+
+        Page<Product> results = productRepository.findPublishedProductsPage("Toys", "Wooden",
+                PageRequest.of(0, 1, Sort.by("id")));
+
+        assertEquals(1, results.getContent().size());
+        assertEquals("Wooden toy one", results.getContent().get(0).getName());
+        assertEquals(2, results.getTotalElements());
+        assertEquals(2, results.getTotalPages());
     }
 
     private Product product(String name, String category, Boolean published) {

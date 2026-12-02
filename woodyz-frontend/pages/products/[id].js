@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Head from 'next/head';
 import { useCart } from '../../context/CartContext';
 import ProductReviews from '../../components/ProductReviews';
+import FaqAccordion from '../../components/ui/FaqAccordion';
 import api from '../../lib/api';
 import Seo, { siteUrl } from '../../components/Seo';
 import { resolveAssetUrl } from '../../lib/api';
@@ -62,12 +63,16 @@ export default function ProductDetail() {
 
   if (!product) {
     return (
-      <section className="py-24 px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-cream border-4 border-charcoal rounded-full mb-6 animate-pulse">
-            <iconify-icon icon="ph:horse-bold" class="text-4xl text-cedar"></iconify-icon>
+      <section className="py-16 px-6" aria-busy="true" aria-label="Loading product">
+        <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-16 items-start animate-pulse">
+          <div className="aspect-square rounded-[48px] bg-charcoal/10 border-4 border-charcoal/10"></div>
+          <div className="space-y-6">
+            <div className="h-8 w-32 rounded-full bg-charcoal/10"></div>
+            <div className="h-12 w-3/4 rounded-2xl bg-charcoal/10"></div>
+            <div className="h-8 w-28 rounded-xl bg-charcoal/10"></div>
+            <div className="h-24 w-full rounded-2xl bg-charcoal/10"></div>
+            <div className="h-14 w-48 rounded-3xl bg-charcoal/10"></div>
           </div>
-          <p className="font-display text-2xl font-black text-charcoal/40">Loading...</p>
         </div>
       </section>
     );
@@ -97,7 +102,7 @@ export default function ProductDetail() {
               price: product.price,
               url: `${siteUrl}/products/${product.id}`,
             },
-          }),
+          }).replace(/</g, '\\u003c'),
         }}
       />
       <Head>
@@ -170,6 +175,7 @@ export default function ProductDetail() {
 
           {/* New Reviews Section */}
           <ProductReviews productId={product.id} />
+          <FaqAccordion />
         </div>
       </section>
     </>

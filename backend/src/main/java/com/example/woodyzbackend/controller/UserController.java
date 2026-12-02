@@ -38,7 +38,8 @@ public class UserController {
     @GetMapping("/{username}")
     public ResponseEntity<com.example.woodyzbackend.dto.UserProfileDTO> getUserByUsername(@PathVariable String username, Authentication authentication) {
         if (authentication == null || (!authentication.getName().equals(username) && authentication.getAuthorities().stream()
-                .noneMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())))) {
+                .noneMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())
+                        || "ROLE_SUPER_ADMIN".equals(authority.getAuthority())))) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         User user = userService.findByUsername(username);
@@ -54,7 +55,8 @@ public class UserController {
     @org.springframework.web.bind.annotation.DeleteMapping("/{username}")
     public ResponseEntity<Void> blacklistUser(@PathVariable String username, Authentication authentication) {
         boolean admin = authentication != null && authentication.getAuthorities().stream()
-                .map(a -> a.getAuthority()).anyMatch("ROLE_ADMIN"::equals);
+                .map(a -> a.getAuthority()).anyMatch(authority -> "ROLE_ADMIN".equals(authority)
+                        || "ROLE_SUPER_ADMIN".equals(authority));
         if (!admin) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
@@ -71,7 +73,8 @@ public class UserController {
     public ResponseEntity<Void> updateBlacklist(@PathVariable String username, @RequestBody java.util.Map<String, Boolean> body,
             Authentication authentication) {
         boolean admin = authentication != null && authentication.getAuthorities().stream()
-                .map(a -> a.getAuthority()).anyMatch("ROLE_ADMIN"::equals);
+                .map(a -> a.getAuthority()).anyMatch(authority -> "ROLE_ADMIN".equals(authority)
+                        || "ROLE_SUPER_ADMIN".equals(authority));
         if (!admin) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
@@ -107,7 +110,7 @@ public class UserController {
      * @return The created `User` entity.
      */
     @PostMapping("/")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public User createUser(@RequestBody User user) {
         return userService.saveUser(user);
     }

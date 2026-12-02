@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -128,5 +129,31 @@ class PaymentControllerTest {
 
         assertEquals(400, response.getStatusCodeValue());
         assertEquals("Quantity out of bounds", response.getBody());
+    }
+
+    @Test
+    void createPaymentIntentDoesNotExposeStripeExceptionDetails() throws Exception {
+        PaymentController controller = new PaymentController();
+        StripeService stripeService = mock(StripeService.class);
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ReflectionTestUtils.setField(controller, "stripeService", stripeService);
+        ReflectionTestUtils.setField(controller, "productRepository", productRepository);
+        ReflectionTestUtils.setField(controller, "commerceEnabled", true);
+        when(stripeService.isConfigured()).thenReturn(true);
+        Product product = new Product();
+        product.setPublished(true);
+        product.setPrice(12.5);
+        when(productRepository.findById(4L)).thenReturn(Optional.of(product));
+        when(stripeService.createPaymentIntent(12.5, "inr", "customer:123e4567-e89b-12d3-a456-426614174000"))
+                .thenThrow(new IllegalStateException("secret provider detail"));
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn("customer");
+
+        ResponseEntity<?> response = controller.createPaymentIntent(
+                Map.of("items", List.of(Map.of("productId", 4L, "quantity", 1))),
+                "123e4567-e89b-12d3-a456-426614174000", authentication);
+
+        assertEquals(400, response.getStatusCodeValue());
+        assertFalse(response.getBody().toString().contains("secret provider detail"));
     }
 }

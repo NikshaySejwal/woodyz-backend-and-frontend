@@ -32,7 +32,8 @@ import com.example.woodyzbackend.security.JwtTokenProvider;
 import com.example.woodyzbackend.security.PostgresRlsContext;
 import com.example.woodyzbackend.service.ManufacturingQuoteRequestService;
 
-@WebMvcTest(ManufacturingQuoteRequestController.class)
+@WebMvcTest({ManufacturingQuoteRequestController.class, AdminManufacturingQuoteController.class,
+        AdminManufacturingContentController.class, PublicManufacturingContentController.class})
 @Import({SecurityConfig.class, CustomAuthEntryPoint.class})
 @TestPropertySource(properties = {"app.security.require-https=false", "app.rate-limit.enabled=false"})
 @SuppressWarnings("null")
@@ -46,6 +47,9 @@ class ManufacturingQuoteRequestSecurityTest {
 
     @MockBean
     private ManufacturingQuoteRequestService service;
+
+    @MockBean
+    private com.example.woodyzbackend.service.ManufacturingPageContentService contentService;
 
     @MockBean
     @SuppressWarnings("unused")
@@ -66,6 +70,29 @@ class ManufacturingQuoteRequestSecurityTest {
     @MockBean
     @SuppressWarnings("unused")
     private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
+
+    @Test
+    void salesCanViewManufacturingAdminLeads() throws Exception {
+        when(service.findLatest()).thenReturn(List.of(savedQuote()));
+
+        mockMvc.perform(get("/api/admin/manufacturing/quotes")
+                .with(user("sales").roles("SALES")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("NEW"));
+    }
+
+    @Test
+    void customerCannotAccessManufacturingAdminLeads() throws Exception {
+        mockMvc.perform(get("/api/admin/manufacturing/quotes")
+                .with(user("customer").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void manufacturingPageContentCanBeReadPublicly() throws Exception {
+        mockMvc.perform(get("/api/public/manufacturing-content"))
+                .andExpect(status().isOk());
+    }
 
     @Test
     void anonymousUserCanSubmitValidQuoteAndReceivesSafeResponse() throws Exception {

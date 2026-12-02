@@ -1,0 +1,5 @@
+spring:
+  profiles:
+    active: test
+app:
+  jwtSecret: woodyz-test-only-signing-key-should-never-be-used-outside-tests-2026

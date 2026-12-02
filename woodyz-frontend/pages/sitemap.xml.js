@@ -1,6 +1,6 @@
-import axios from 'axios';
 import { siteUrl } from '../components/Seo';
 import { getServerApiBaseUrl } from '../lib/api';
+import { getAllCatalogProducts } from '../lib/catalog';
 
 export async function getServerSideProps({ res }) {
   const backendUrl = getServerApiBaseUrl();
@@ -8,8 +8,7 @@ export async function getServerSideProps({ res }) {
 
   if (backendUrl) {
     try {
-      const response = await axios.get(`${backendUrl}/api/products`);
-      products = response.data || [];
+      products = await getAllCatalogProducts(backendUrl);
     } catch (error) {
       console.error('Sitemap product fetch failed:', error.message);
     }

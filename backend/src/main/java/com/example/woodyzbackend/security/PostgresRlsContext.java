@@ -68,6 +68,7 @@ public class PostgresRlsContext {
                     setContext("app.username", username == null ? "" : username);
                     setContext("app.user_id", "");
                     setContext("app.is_admin", "false");
+                    setStaffPermissions(null);
                     setContext("app.auth_lookup", Boolean.toString(authLookup));
                     setContext("app.retention_job", "false");
 
@@ -78,10 +79,13 @@ public class PostgresRlsContext {
                             throw new IllegalStateException("Authenticated account could not be resolved");
                         }
                         if (details.isEnabled()) {
-                            boolean admin = details.getAuthorities().stream()
-                                    .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+                            java.util.Set<String> authorities = details.getAuthorities().stream()
+                                    .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                                    .collect(java.util.stream.Collectors.toSet());
+                            boolean admin = authorities.contains("ROLE_ADMIN") || authorities.contains("ROLE_SUPER_ADMIN");
                             setContext("app.user_id", user.getId().toString());
                             setContext("app.is_admin", Boolean.toString(admin));
+                            setStaffPermissions(authorities);
                             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                                     details, null, details.getAuthorities());
                             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -100,6 +104,54 @@ public class PostgresRlsContext {
             }
             throw (ServletException) exception.getCause();
         }
+    }
+
+    private void setStaffPermissions(java.util.Set<String> authorities) {
+        java.util.Set<String> roles = authorities == null ? java.util.Collections.emptySet() : authorities;
+        boolean admin = roles.contains("ROLE_ADMIN") || roles.contains("ROLE_SUPER_ADMIN");
+        boolean orderRead = admin || roles.contains("ROLE_SALES") || roles.contains("ROLE_READ_ONLY");
+        boolean staff = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_SALES",
+                "ROLE_MANUFACTURING", "ROLE_FINANCE", "ROLE_INVENTORY", "ROLE_READ_ONLY").contains(role));
+        boolean quoteRead = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_SALES",
+                "ROLE_MANUFACTURING", "ROLE_READ_ONLY").contains(role));
+        boolean quoteWrite = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_SALES",
+                "ROLE_MANUFACTURING").contains(role));
+        boolean estimateRead = quoteRead || roles.contains("ROLE_FINANCE");
+        boolean estimateWrite = admin || roles.contains("ROLE_MANUFACTURING") || roles.contains("ROLE_FINANCE");
+        boolean contentWrite = admin || roles.contains("ROLE_MANUFACTURING");
+        boolean jobRead = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_MANUFACTURING",
+                "ROLE_INVENTORY", "ROLE_READ_ONLY").contains(role));
+        boolean jobWrite = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_MANUFACTURING",
+                "ROLE_INVENTORY").contains(role));
+        boolean invoiceRead = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_FINANCE",
+                "ROLE_READ_ONLY").contains(role));
+        boolean invoiceWrite = admin || roles.contains("ROLE_FINANCE");
+        boolean inventoryRead = admin || roles.contains("ROLE_INVENTORY") || roles.contains("ROLE_READ_ONLY");
+        boolean inventoryWrite = admin || roles.contains("ROLE_INVENTORY");
+        boolean purchaseRead = inventoryRead;
+        boolean purchaseWrite = inventoryWrite;
+        boolean partyRead = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_SALES",
+                "ROLE_FINANCE", "ROLE_INVENTORY", "ROLE_READ_ONLY").contains(role));
+        boolean partyWrite = admin || roles.stream().anyMatch(role -> java.util.Set.of("ROLE_SALES",
+                "ROLE_FINANCE", "ROLE_INVENTORY").contains(role));
+
+        setContext("app.is_staff", Boolean.toString(staff));
+        setContext("app.can_quote_read", Boolean.toString(quoteRead));
+        setContext("app.can_quote_write", Boolean.toString(quoteWrite));
+        setContext("app.can_order_read", Boolean.toString(orderRead));
+        setContext("app.can_estimate_read", Boolean.toString(estimateRead));
+        setContext("app.can_estimate_write", Boolean.toString(estimateWrite));
+        setContext("app.can_content_write", Boolean.toString(contentWrite));
+        setContext("app.can_job_read", Boolean.toString(jobRead));
+        setContext("app.can_job_write", Boolean.toString(jobWrite));
+        setContext("app.can_invoice_read", Boolean.toString(invoiceRead));
+        setContext("app.can_invoice_write", Boolean.toString(invoiceWrite));
+        setContext("app.can_inventory_read", Boolean.toString(inventoryRead));
+        setContext("app.can_inventory_write", Boolean.toString(inventoryWrite));
+        setContext("app.can_purchase_read", Boolean.toString(purchaseRead));
+        setContext("app.can_purchase_write", Boolean.toString(purchaseWrite));
+        setContext("app.can_party_read", Boolean.toString(partyRead));
+        setContext("app.can_party_write", Boolean.toString(partyWrite));
     }
 
     private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(PostgresRlsContext.class.getName());

@@ -8,16 +8,20 @@ import com.sendgrid.helpers.mail.Mail;
 import com.sendgrid.helpers.mail.objects.Content;
 import com.sendgrid.helpers.mail.objects.Email;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
 
     private final SendGrid sendGrid;
+    private final String frontendOrigin;
 
     @Autowired
-    public EmailService(SendGrid sendGrid) {
+    public EmailService(SendGrid sendGrid,
+            @Value("${app.frontendOrigin:https://woodyz.in}") String frontendOrigin) {
         this.sendGrid = sendGrid;
+        this.frontendOrigin = frontendOrigin.replaceAll("/+$", "");
     }
 
     public void sendOrderConfirmationEmail(String toEmail, Long orderId) {
@@ -40,6 +44,28 @@ public class EmailService {
             System.out.println("Email sent status: " + response.getStatusCode());
         } catch (Exception ex) {
             System.err.println("Error sending email: " + ex.getMessage());
+        }
+    }
+
+    public void sendPasswordResetEmail(String toEmail, String token) {
+        Email from = new Email("noreply@woodyz.com");
+        Email to = new Email(toEmail);
+        String resetUrl = frontendOrigin + "/auth/reset-password?token=" + token;
+        Content content = new Content("text/plain", "Use this link to reset your WOODYZ password. "
+                + "The link expires in 30 minutes and can be used once:\n\n" + resetUrl
+                + "\n\nIf you did not request this, ignore this email.");
+        Mail mail = new Mail(from, "Reset your WOODYZ password", to, content);
+        Request request = new Request();
+        try {
+            request.setMethod(Method.POST);
+            request.setEndpoint("mail/send");
+            request.setBody(mail.build());
+            Response response = sendGrid.api(request);
+            if (response.getStatusCode() < 200 || response.getStatusCode() >= 300) {
+                throw new IllegalStateException("SendGrid returned status " + response.getStatusCode());
+            }
+        } catch (Exception ex) {
+            throw new IllegalStateException("Unable to send password reset email", ex);
         }
     }
 }

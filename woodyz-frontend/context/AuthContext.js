@@ -12,6 +12,8 @@ const getAuthErrorMessage = (error, fallback) => {
   return fallback;
 };
 
+const ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN', 'SALES', 'MANUFACTURING', 'FINANCE', 'INVENTORY', 'READ_ONLY'];
+
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
@@ -50,7 +52,7 @@ export const AuthProvider = ({ children }) => {
       const { token } = response.data;
       localStorage.setItem('token', token);
       const profile = await fetchUserProfile();
-      router.push(profile?.role === 'ADMIN' ? '/admin' : '/');
+      router.push(ADMIN_ROLES.includes(profile?.role) ? '/admin/overview' : '/');
       return { success: true };
     } catch (error) {
       console.error('Login error', error);

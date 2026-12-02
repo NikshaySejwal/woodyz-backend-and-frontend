@@ -27,7 +27,9 @@ public class AdminAuditFilter extends OncePerRequestFilter {
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (!isAdmin(authentication) || !request.getRequestURI().startsWith("/api/")) {
+        String requestUri = request.getRequestURI();
+        if (!isAuditActor(authentication) || !requestUri.startsWith("/api/")
+                || !isLegacyAdmin(authentication) && !requestUri.startsWith("/api/admin/")) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -36,8 +38,11 @@ public class AdminAuditFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } finally {
             String[] pathSegments = request.getRequestURI().split("/");
-            String resourceType = pathSegments.length > 2
-                    && pathSegments[2].matches("[A-Za-z0-9_-]{1,80}") ? pathSegments[2] : "other";
+            int resourceSegment = pathSegments.length > 2 && "admin".equals(pathSegments[2]) ? 3 : 2;
+            String resourceType = pathSegments.length > resourceSegment
+                    && pathSegments[resourceSegment].matches("[A-Za-z0-9_-]{1,80}")
+                            ? pathSegments[resourceSegment]
+                            : "other";
             Long resourceId = Arrays.stream(pathSegments)
                     .skip(3)
                     .filter(segment -> segment.matches("[0-9]{1,18}"))
@@ -50,9 +55,17 @@ public class AdminAuditFilter extends OncePerRequestFilter {
         }
     }
 
-    private boolean isAdmin(Authentication authentication) {
+    private boolean isAuditActor(Authentication authentication) {
         return authentication != null && authentication.isAuthenticated()
                 && authentication.getAuthorities().stream()
-                        .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+                        .anyMatch(authority -> Arrays.asList("ROLE_ADMIN", "ROLE_SUPER_ADMIN", "ROLE_MANUFACTURING",
+                                "ROLE_FINANCE", "ROLE_INVENTORY", "ROLE_SALES", "ROLE_READ_ONLY")
+                                .contains(authority.getAuthority()));
+    }
+
+    private boolean isLegacyAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())
+                        || "ROLE_SUPER_ADMIN".equals(authority.getAuthority()));
     }
 }

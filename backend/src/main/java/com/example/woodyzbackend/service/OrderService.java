@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +44,11 @@ public class OrderService {
     private DemoPaymentService demoPaymentService;
 
     public Iterable<Order> getAllOrders() {
-        return orderRepository.findAll();
+        return orderRepository.findAll(com.example.woodyzbackend.config.Pagination.request(0, 100)).getContent();
+    }
+
+    public Page<Order> getAllOrders(Pageable pageable) {
+        return orderRepository.findAll(pageable);
     }
 
     public Iterable<Order> getOrdersByUserId(Long userId) {
@@ -53,7 +59,16 @@ public class OrderService {
         String username = org.springframework.security.core.context.SecurityContextHolder.getContext()
                 .getAuthentication().getName();
         User currentUser = userRepository.findByUsername(username);
-        return currentUser == null ? java.util.Collections.emptyList() : orderRepository.findByUserId(currentUser.getId());
+        return currentUser == null ? java.util.Collections.emptyList()
+                : orderRepository.findByUserId(currentUser.getId(),
+                        com.example.woodyzbackend.config.Pagination.request(0, 100)).getContent();
+    }
+
+    public Page<Order> getOrdersForCurrentUser(Pageable pageable) {
+        String username = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication().getName();
+        User currentUser = userRepository.findByUsername(username);
+        return currentUser == null ? Page.empty(pageable) : orderRepository.findByUserId(currentUser.getId(), pageable);
     }
 
     @SuppressWarnings("null")

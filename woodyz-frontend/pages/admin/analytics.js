@@ -7,7 +7,7 @@ import { useAuthGuard } from '../../hooks/useAuthGuard';
 import { formatCurrency } from '../../lib/currency';
 
 export default function AdminAnalytics() {
-  const { isReady: authReady } = useAuthGuard({ requiredRole: 'ADMIN', redirectTo: '/' });
+  const { isReady: authReady } = useAuthGuard({ requiredRole: ['ADMIN', 'SUPER_ADMIN'], redirectTo: '/' });
   const [stats, setStats] = useState(null);
   const [fetching, setFetching] = useState(true);
 

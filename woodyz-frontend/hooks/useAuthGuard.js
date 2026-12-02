@@ -4,6 +4,16 @@ import { useAuth } from '../context/AuthContext';
 import LoadingScreen from '../components/ui/LoadingScreen';
 import api from '../lib/api';
 
+const hasRequiredRole = (user, requiredRole) => {
+  if (!requiredRole) return true;
+  const allowedRoles = Array.isArray(requiredRole)
+    ? requiredRole
+    : requiredRole === 'ADMIN'
+      ? ['ADMIN', 'SUPER_ADMIN', 'SALES', 'MANUFACTURING', 'FINANCE', 'INVENTORY', 'READ_ONLY']
+      : [requiredRole];
+  return allowedRoles.includes(user?.role);
+};
+
 /**
  * Protects a page by requiring authentication (and optionally a specific role).
  * Redirects unauthenticated users to `redirectTo` and wrong-role users to '/'.
@@ -31,7 +41,7 @@ export function useAuthGuard({ requiredRole = null, redirectTo = '/auth/login' }
 
     const effectiveUser = user || resolvedUser;
     if (effectiveUser) {
-      if (requiredRole && effectiveUser.role !== requiredRole) {
+      if (!hasRequiredRole(effectiveUser, requiredRole)) {
         router.push('/');
       }
       return;
@@ -42,7 +52,7 @@ export function useAuthGuard({ requiredRole = null, redirectTo = '/auth/login' }
       .then(({ data }) => {
         if (cancelled) return;
         setResolvedUser(data);
-        if (requiredRole && data.role !== requiredRole) {
+        if (!hasRequiredRole(data, requiredRole)) {
           router.push('/');
         }
       })
@@ -61,7 +71,7 @@ export function useAuthGuard({ requiredRole = null, redirectTo = '/auth/login' }
 
   return {
     user: finalUser,
-    isReady: !loading && !!finalUser && (!requiredRole || finalUser.role === requiredRole),
+    isReady: !loading && !!finalUser && hasRequiredRole(finalUser, requiredRole),
     LoadingComponent: loading || (!finalUser && typeof window !== 'undefined' && !!window.localStorage?.getItem('token')) ? LoadingScreen : null
   };
 }

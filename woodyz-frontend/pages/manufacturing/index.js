@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Seo from '../../components/Seo';
 import api from '../../lib/api';
+import { getUtmParams } from '../../utils/utm';
 import {
   emptyManufacturingQuote,
   toManufacturingQuotePayload,
@@ -10,6 +11,15 @@ import {
 
 const inputClass = 'mt-2 w-full rounded-xl border-2 border-charcoal/20 bg-white px-4 py-3 font-semibold text-charcoal outline-none transition focus:border-amber-600 focus:ring-2 focus:ring-amber-600/20';
 const products = ['Trophies & awards', 'Plaques', 'Shadow boxes', 'Signage', 'Corporate gifts', 'Wedding products', 'School awards', 'Promotional products', 'Branded merchandise', 'Other custom fabrication'];
+const FALLBACK_CONTENT = {
+  headline: 'Made to spec. Built to deliver.',
+  intro: 'From a first prototype to a production run, we turn your drawings and ideas into precise, branded products.',
+  capabilities: ['CNC routing', 'Laser cutting & engraving', 'MDF & acrylic fabrication', 'UV printing & branding'],
+  categories: ['Awards & plaques', 'Signage', 'Corporate gifts', 'Custom fabrication'],
+  gallery: [],
+  faqs: [],
+  contactCta: 'Tell us what you need',
+};
 
 function localDateString() {
   const now = new Date();
@@ -22,11 +32,18 @@ function FieldError({ id, children }) {
 }
 
 export default function ManufacturingPage() {
+  const [pageContent, setPageContent] = useState(FALLBACK_CONTENT);
   const [values, setValues] = useState(emptyManufacturingQuote);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submission, setSubmission] = useState(null);
+
+  useEffect(() => {
+    api.get('/api/public/manufacturing-content')
+      .then(({ data }) => setPageContent({ ...FALLBACK_CONTENT, ...data }))
+      .catch((error) => console.error('Failed to load manufacturing page content; using defaults', error));
+  }, []);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -50,7 +67,12 @@ export default function ManufacturingPage() {
 
     setSubmitting(true);
     try {
-      const response = await api.post('/api/manufacturing/quotes', toManufacturingQuotePayload(validation.clean));
+      const utm = getUtmParams();
+      const payload = {
+        ...toManufacturingQuotePayload(validation.clean),
+        ...(Object.keys(utm).length > 0 ? { utm } : {}),
+      };
+      const response = await api.post('/api/manufacturing/quotes', payload);
       const { id, status, createdAt } = response.data || {};
       if (id == null || !status || !createdAt) {
         throw new Error('The server returned an incomplete submission receipt.');
@@ -99,17 +121,14 @@ export default function ManufacturingPage() {
             <div className="relative mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1.1fr_.9fr] lg:items-end">
               <div>
                 <p className="mb-5 text-xs font-extrabold uppercase tracking-[0.28em] text-amber-400">Custom production · Bengaluru, India</p>
-                <h1 className="max-w-3xl text-5xl font-black leading-[0.98] tracking-tight sm:text-7xl">Made to spec.<br /><span className="text-amber-400">Built to deliver.</span></h1>
-                <p className="mt-7 max-w-2xl text-lg leading-relaxed text-white/70">From a first prototype to a production run, we turn your drawings and ideas into precise, branded products.</p>
-                <a href="#quote" className="mt-9 inline-flex items-center gap-3 rounded-lg bg-amber-500 px-6 py-4 font-extrabold text-[#211f1c] no-underline transition hover:bg-amber-400">Tell us what you need <span aria-hidden="true">→</span></a>
+                <h1 className="max-w-3xl text-5xl font-black leading-[0.98] tracking-tight sm:text-7xl">{pageContent.headline}</h1>
+                <p className="mt-7 max-w-2xl text-lg leading-relaxed text-white/70">{pageContent.intro}</p>
+                <a href="#quote" className="mt-9 inline-flex items-center gap-3 rounded-lg bg-amber-500 px-6 py-4 font-extrabold text-[#211f1c] no-underline transition hover:bg-amber-400">{pageContent.contactCta || 'Get a quote'} <span aria-hidden="true">→</span></a>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                {[
-                  ['01', 'CNC routing'], ['02', 'Laser cutting & engraving'],
-                  ['03', 'MDF & acrylic fabrication'], ['04', 'UV printing & branding'],
-                ].map(([number, label]) => (
-                  <div key={number} className="min-h-32 border border-white/15 bg-white/[0.04] p-5 sm:p-6">
-                    <span className="text-xs font-bold text-amber-400">{number}</span>
+                {(pageContent.capabilities || []).slice(0, 4).map((label, index) => (
+                  <div key={`${label}-${index}`} className="min-h-32 border border-white/15 bg-white/[0.04] p-5 sm:p-6">
+                    <span className="text-xs font-bold text-amber-400">{String(index + 1).padStart(2, '0')}</span>
                     <p className="mt-7 text-base font-bold sm:text-lg">{label}</p>
                   </div>
                 ))}
@@ -122,9 +141,11 @@ export default function ManufacturingPage() {
               <p className="text-xs font-extrabold uppercase tracking-[0.24em] text-amber-700">What we make</p>
               <div>
                 <h2 className="max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">Production support for ideas that need a real-world finish.</h2>
-                <p className="mt-5 max-w-2xl leading-relaxed text-[#252525]/65">Awards, plaques, signage, shadow boxes, wedding pieces, corporate gifts, school awards, and branded merchandise. We support prototyping, small batches, and bulk orders.</p>
+                <p className="mt-5 max-w-2xl leading-relaxed text-[#252525]/65">{(pageContent.categories || []).join(', ')}. We support prototyping, small batches, and bulk orders.</p>
               </div>
             </div>
+            {!!pageContent.gallery?.length && <div className="grid gap-4 py-8 sm:grid-cols-2 lg:grid-cols-3">{pageContent.gallery.filter((image) => typeof image === 'string' && (image.startsWith('/') && !image.startsWith('//') || /^https:\/\//i.test(image))).map((image, index) => <img key={`${image}-${index}`} src={image} alt={`WOODYZ manufacturing project ${index + 1}`} loading="lazy" className="aspect-[4/3] w-full object-cover" />)}</div>}
+            {!!pageContent.faqs?.length && <section className="grid gap-5 border-t border-[#252525]/15 py-10 md:grid-cols-3"><h3 className="text-xl font-black">Frequently asked</h3><div className="space-y-5 md:col-span-2">{pageContent.faqs.map((faq, index) => <article key={`${faq.question}-${index}`}><h4 className="font-bold">{faq.question}</h4><p className="mt-1 leading-relaxed text-[#252525]/65">{faq.answer}</p></article>)}</div></section>}
             <div className="grid gap-0 divide-y divide-[#252525]/15 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {[
                 ['01 / Scope', 'Share the product, finish, quantity, and timing you have in mind.'],

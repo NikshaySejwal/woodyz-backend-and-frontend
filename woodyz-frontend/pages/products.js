@@ -1,36 +1,61 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import Link from 'next/link';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Seo from '../components/Seo';
+import { useCart } from '../context/CartContext';
 import { getServerApiBaseUrl, resolveAssetUrl } from '../lib/api';
 import { formatCurrency } from '../lib/currency';
+import PaginationControls from '../components/ui/PaginationControls';
 
-export default function Products({ products, initialCategory, catalogError }) {
+export default function Products({ products, categories, initialCategory, initialQuery = '', page, totalPages, catalogError }) {
   const router = useRouter();
+  const { addToCart } = useCart();
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  
-  const categories = useMemo(() => {
-    const cats = ['All', ...new Set([
-      ...products.map(p => p.category).filter(Boolean),
-      ...(initialCategory !== 'All' ? [initialCategory] : []),
-    ])];
-    return cats;
-  }, [products, initialCategory]);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [isRouting, setIsRouting] = useState(false);
 
-  const filteredProducts = useMemo(() => {
-    if (selectedCategory === 'All') return products;
-    return products.filter(p => p.category === selectedCategory);
-  }, [products, selectedCategory]);
+  useEffect(() => {
+    setSelectedCategory(typeof router.query.category === 'string' ? router.query.category : initialCategory);
+    setSearchQuery(typeof router.query.q === 'string' ? router.query.q : initialQuery);
+  }, [router.query.category, router.query.q, initialCategory, initialQuery]);
+
+  useEffect(() => {
+    const start = () => setIsRouting(true);
+    const done = () => setIsRouting(false);
+    router.events.on('routeChangeStart', start);
+    router.events.on('routeChangeComplete', done);
+    router.events.on('routeChangeError', done);
+    return () => {
+      router.events.off('routeChangeStart', start);
+      router.events.off('routeChangeComplete', done);
+      router.events.off('routeChangeError', done);
+    };
+  }, [router.events]);
+
+  const allCategories = ['All', ...new Set([
+    ...(categories || []),
+    ...(initialCategory !== 'All' ? [initialCategory] : []),
+  ])];
 
   const selectCategory = (category) => {
     setSelectedCategory(category);
+    const nextQuery = {};
+    if (category !== 'All') nextQuery.category = category;
+    if (searchQuery.trim()) nextQuery.q = searchQuery.trim();
     router.replace(
-      { pathname: '/products', query: category === 'All' ? {} : { category } },
+      { pathname: '/products', query: nextQuery },
       undefined,
-      { shallow: true }
+      { shallow: false }
     );
+  };
+
+  const changePage = (nextPage) => {
+    const nextQuery = { page: nextPage };
+    if (selectedCategory !== 'All') nextQuery.category = selectedCategory;
+    if (searchQuery.trim()) nextQuery.q = searchQuery.trim();
+    router.push({ pathname: '/products', query: nextQuery });
   };
 
   return (
@@ -61,7 +86,7 @@ export default function Products({ products, initialCategory, catalogError }) {
 
             {/* Filter Chips */}
             <div className="flex flex-wrap justify-center gap-3">
-              {categories.map((cat) => (
+              {allCategories.map((cat) => (
                 <button
                   key={cat}
                   onClick={() => selectCategory(cat)}
@@ -78,43 +103,67 @@ export default function Products({ products, initialCategory, catalogError }) {
           </div>
 
           {/* Product Grid */}
-          {catalogError ? (
+          {isRouting ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8" aria-busy="true" aria-label="Loading products">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="animate-pulse space-y-4">
+                  <div className="aspect-square bg-charcoal/10 rounded-[40px] border-4 border-charcoal/10"></div>
+                  <div className="h-6 w-2/3 bg-charcoal/10 rounded-xl"></div>
+                  <div className="h-4 w-full bg-charcoal/10 rounded-lg"></div>
+                </div>
+              ))}
+            </div>
+          ) : catalogError ? (
             <div role="status" className="text-center py-20">
               <h3 className="font-display text-3xl font-black mb-4">Catalog temporarily unavailable</h3>
               <p className="text-lg font-bold text-charcoal/50">{catalogError}</p>
             </div>
-          ) : filteredProducts.length > 0 ? (
+          ) : products.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-              {filteredProducts.map((product) => (
-                <Link
+              {products.map((product) => (
+                <div
                   key={product.id}
-                  href={`/products/${product.id}`}
-                  className="group block no-underline text-charcoal"
+                  className="group flex flex-col bg-white rounded-[40px] border-4 border-charcoal p-4 transition-all duration-200 hover:-translate-y-1.5 hover:shadow-[10px_10px_0px_0px_#3A322B]"
                 >
-                  <div className="relative aspect-square bg-white rounded-[40px] border-4 border-charcoal mb-6 overflow-hidden p-2 sm:p-4 btn-pop">
-                    <div className="w-full h-full bg-cream rounded-[28px] flex items-center justify-center overflow-hidden">
+                  <Link href={`/products/${product.id}`} className="block no-underline text-charcoal flex-1">
+                    <div className="relative aspect-square bg-cream rounded-[28px] mb-5 overflow-hidden flex items-center justify-center border-2 border-charcoal/10">
                       {product.imageUrl ? (
-                        <img 
-                          src={resolveAssetUrl(product.imageUrl)} 
-                          alt={`WOODYZ ${product.name}`} 
-                          className="w-full h-full object-cover transition-transform group-hover:scale-110"
+                        <img
+                          src={resolveAssetUrl(product.imageUrl)}
+                          alt={`WOODYZ ${product.name}`}
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                         />
                       ) : (
                         <iconify-icon icon="ph:cube-bold" class="text-6xl text-cedar/30"></iconify-icon>
                       )}
                     </div>
-                  </div>
-                  <div className="px-2">
-                    <h3 className="font-display text-xl font-black mb-1 group-hover:text-cedar transition-colors">{product.name}</h3>
-                    <p className="text-sm font-bold text-charcoal/50 mb-2 line-clamp-2">{product.description}</p>
-                    <div className="flex items-center justify-between">
-                      <p className="text-lg font-black text-cedar">{formatCurrency(product.price)}</p>
-                      {product.category && (
-                        <span className="text-[10px] font-black uppercase tracking-widest text-charcoal/30">{product.category}</span>
-                      )}
+                    <div className="px-1">
+                      <h3 className="font-display text-xl font-black mb-1 group-hover:text-cedar transition-colors">{product.name}</h3>
+                      <p className="text-sm font-bold text-charcoal/50 mb-3 line-clamp-2">{product.description}</p>
+                      <div className="flex items-center justify-between mb-4">
+                        <p className="text-lg font-black text-cedar">{formatCurrency(product.price)}</p>
+                        {product.category && (
+                          <span className="text-[10px] font-black uppercase tracking-widest text-charcoal/40">{product.category}</span>
+                        )}
+                      </div>
                     </div>
+                  </Link>
+                  <div className="flex gap-2 pt-2 border-t-2 border-charcoal/10">
+                    <Link
+                      href={`/products/${product.id}`}
+                      className="flex-1 min-h-[44px] flex items-center justify-center rounded-2xl border-2 border-charcoal bg-cream font-black text-[11px] uppercase tracking-widest text-charcoal no-underline hover:bg-maple/30 transition-colors"
+                    >
+                      View Details
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => addToCart(product)}
+                      className="flex-1 min-h-[44px] btn-pop rounded-2xl border-2 border-charcoal bg-cedar text-white font-black text-[11px] uppercase tracking-widest"
+                    >
+                      Add to Cart
+                    </button>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           ) : (
@@ -124,18 +173,24 @@ export default function Products({ products, initialCategory, catalogError }) {
               </div>
               <h3 className="font-display text-3xl font-black mb-4">No Products Found</h3>
               <p className="text-lg font-bold text-charcoal/50 mb-8 max-w-md mx-auto">
-                {selectedCategory !== 'All' 
-                  ? `We don't have any treasures in "${selectedCategory}" right now.` 
+                {searchQuery.trim()
+                  ? `No products matched "${searchQuery.trim()}".`
+                  : selectedCategory !== 'All'
+                  ? `We don't have any treasures in "${selectedCategory}" right now.`
                   : "Our artisans are busy crafting new treasures. Check back soon!"}
               </p>
-              <button 
-                onClick={() => selectCategory('All')}
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  selectCategory('All');
+                }}
                 className="btn-pop bg-maple text-charcoal border-2 border-charcoal px-10 py-4 rounded-3xl font-black text-lg inline-block"
               >
                 Clear Filters
               </button>
             </div>
           )}
+          {!catalogError && <PaginationControls page={page} totalPages={totalPages} onPageChange={changePage} />}
         </div>
       </section>
     </>
@@ -144,17 +199,29 @@ export default function Products({ products, initialCategory, catalogError }) {
 
 export async function getServerSideProps({ query }) {
   const initialCategory = typeof query.category === 'string' ? query.category : 'All';
+  const initialQuery = typeof query.q === 'string' ? query.q : '';
+  const page = Number.isInteger(Number(query.page)) && Number(query.page) > 0 ? Number(query.page) : 0;
   const backendUrl = getServerApiBaseUrl();
   if (!backendUrl) {
-    return { props: { products: [], initialCategory, catalogError: 'The product service is not configured.' } };
+    return { props: { products: [], categories: [], initialCategory, initialQuery, page, totalPages: 0, catalogError: 'The product service is not configured.' } };
   }
 
   try {
-    const response = await axios.get(`${backendUrl}/api/products`);
+    const params = { page, size: 24 };
+    if (initialCategory !== 'All') params.category = initialCategory;
+    if (initialQuery) params.q = initialQuery;
+    const [response, categoriesResponse] = await Promise.all([
+      axios.get(`${backendUrl}/api/products`, { params }),
+      axios.get(`${backendUrl}/api/products/categories`),
+    ]);
     return {
       props: {
-        products: response.data || [],
+        products: response.data.items || [],
+        categories: categoriesResponse.data || [],
         initialCategory,
+        initialQuery,
+        page: response.data.page,
+        totalPages: response.data.totalPages,
         catalogError: null,
       },
     };
@@ -163,7 +230,11 @@ export async function getServerSideProps({ query }) {
     return {
       props: {
         products: [],
+        categories: [],
         initialCategory,
+        initialQuery,
+        page,
+        totalPages: 0,
         catalogError: 'Please try again in a few moments.',
       }
     }

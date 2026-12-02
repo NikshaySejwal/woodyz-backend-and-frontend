@@ -20,6 +20,9 @@ public class ManufacturingQuoteResponseDTO {
     private String message;
     private String status;
     private LocalDateTime createdAt;
+    private String assignedOwner;
+    private LocalDate nextFollowUpDate;
+    private String internalNotes;
 
     public static ManufacturingQuoteResponseDTO fromEntity(ManufacturingQuoteRequest entity) {
         ManufacturingQuoteResponseDTO response = new ManufacturingQuoteResponseDTO();
@@ -36,6 +39,9 @@ public class ManufacturingQuoteResponseDTO {
         response.message = entity.getMessage();
         response.status = entity.getStatus();
         response.createdAt = entity.getCreatedAt();
+        response.assignedOwner = entity.getAssignedOwner();
+        response.nextFollowUpDate = entity.getNextFollowUpDate();
+        response.internalNotes = entity.getInternalNotes();
         return response;
     }
 
@@ -89,5 +95,17 @@ public class ManufacturingQuoteResponseDTO {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getAssignedOwner() {
+        return assignedOwner;
+    }
+
+    public LocalDate getNextFollowUpDate() {
+        return nextFollowUpDate;
+    }
+
+    public String getInternalNotes() {
+        return internalNotes;
     }
 }

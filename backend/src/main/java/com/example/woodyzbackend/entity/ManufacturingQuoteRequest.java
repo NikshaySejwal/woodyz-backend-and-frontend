@@ -45,6 +45,12 @@ public class ManufacturingQuoteRequest {
     @Column(nullable = false)
     private String status = "NEW";
 
+    private String assignedOwner;
+    private LocalDate nextFollowUpDate;
+
+    @Column(columnDefinition = "TEXT")
+    private String internalNotes;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -142,6 +148,30 @@ public class ManufacturingQuoteRequest {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getAssignedOwner() {
+        return assignedOwner;
+    }
+
+    public void setAssignedOwner(String assignedOwner) {
+        this.assignedOwner = assignedOwner;
+    }
+
+    public LocalDate getNextFollowUpDate() {
+        return nextFollowUpDate;
+    }
+
+    public void setNextFollowUpDate(LocalDate nextFollowUpDate) {
+        this.nextFollowUpDate = nextFollowUpDate;
+    }
+
+    public String getInternalNotes() {
+        return internalNotes;
+    }
+
+    public void setInternalNotes(String internalNotes) {
+        this.internalNotes = internalNotes;
     }
 
     public LocalDateTime getCreatedAt() {

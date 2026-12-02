@@ -4,14 +4,20 @@ import Link from 'next/link';
 import { useAuthGuard } from '../hooks/useAuthGuard';
 import LoadingScreen from '../components/ui/LoadingScreen';
 import api from '../lib/api';
+import PaginationControls from '../components/ui/PaginationControls';
 
 export default function UserProfile() {
   const { user, isReady } = useAuthGuard();
   const [reviews, setReviews] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [ticketPage, setTicketPage] = useState(0);
+  const [ticketPageInfo, setTicketPageInfo] = useState({ totalPages: 0, totalElements: 0 });
   const [fetching, setFetching] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({ phone: '', address: '' });
+  const [profileErrors, setProfileErrors] = useState({});
+  const [profileStatus, setProfileStatus] = useState(null);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -21,27 +27,50 @@ export default function UserProfile() {
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
+    setProfileStatus(null);
+    const next = {};
+    const phoneTrimmed = editForm.phone.trim();
+    if (phoneTrimmed && !/^\+?[0-9\s()-]{7,18}$/.test(phoneTrimmed)) {
+      next.phone = 'Please enter a valid phone number (7-18 digits).';
+    }
+    if (editForm.address.trim() && editForm.address.trim().length < 8) {
+      next.address = 'Please enter a complete delivery address (at least 8 characters).';
+    }
+    setProfileErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    setSavingProfile(true);
     try {
-      await api.put('/api/user/profile', editForm);
-      window.location.reload(); // Refresh to get updated user context
+      await api.put('/api/user/profile', {
+        phone: phoneTrimmed,
+        address: editForm.address.trim(),
+      });
+      setProfileStatus({ type: 'success', text: 'Profile updated! Refreshing...' });
+      setTimeout(() => window.location.reload(), 600);
     } catch (error) {
       console.error('Failed to update profile', error);
-      alert('Failed to update profile');
+      setProfileStatus({
+        type: 'error',
+        text: error?.response?.data?.message || 'Failed to update profile. Please try again.',
+      });
+    } finally {
+      setSavingProfile(false);
     }
   };
 
   useEffect(() => {
-    if (isReady) fetchProfileData();
-  }, [isReady, user]);
+    if (isReady) fetchProfileData(ticketPage);
+  }, [isReady, user, ticketPage]);
 
-  const fetchProfileData = async () => {
+  const fetchProfileData = async (page = ticketPage) => {
     try {
       const [reviewsRes, ticketsRes] = await Promise.all([
         api.get('/api/reviews/user'),
-        api.get('/api/support/user')
+        api.get('/api/support/user', { params: { page, size: 20 } })
       ]);
       setReviews(reviewsRes.data);
-      setTickets(ticketsRes.data);
+      setTickets(ticketsRes.data.items || []);
+      setTicketPageInfo(ticketsRes.data);
     } catch (error) {
       console.error('Failed to fetch profile data', error);
     } finally {
@@ -151,7 +180,7 @@ export default function UserProfile() {
             <div className="space-y-8">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-3xl font-black">Help Requests</h2>
-                <span className="text-[10px] font-black uppercase tracking-widest text-charcoal/40">{tickets.length} Tickets</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-charcoal/40">{ticketPageInfo.totalElements} Tickets</span>
               </div>
 
               <div className="space-y-6">
@@ -177,6 +206,7 @@ export default function UserProfile() {
                   ))
                 )}
               </div>
+              <PaginationControls page={ticketPage} totalPages={ticketPageInfo.totalPages} onPageChange={setTicketPage} />
             </div>
           </div>
         </div>
@@ -193,28 +223,57 @@ export default function UserProfile() {
               </button>
             </div>
             
-            <form onSubmit={handleUpdateProfile} className="space-y-6">
+            {profileStatus && (
+              <div
+                role={profileStatus.type === 'error' ? 'alert' : 'status'}
+                className={`mb-4 rounded-xl border-2 p-3 text-sm font-bold ${
+                  profileStatus.type === 'error'
+                    ? 'bg-red-100 border-red-500 text-red-700'
+                    : 'bg-green-100 border-green-600 text-green-800'
+                }`}
+              >
+                {profileStatus.text}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateProfile} noValidate className="space-y-6">
               <div>
-                <label className="block text-xs font-black uppercase tracking-widest mb-2 opacity-50">Phone Number</label>
-                <input 
-                  type="text" 
+                <label htmlFor="profile-phone" className="block text-xs font-black uppercase tracking-widest mb-2 opacity-50">Phone Number</label>
+                <input
+                  id="profile-phone"
+                  type="text"
                   value={editForm.phone}
-                  onChange={(e) => setEditForm({...editForm, phone: e.target.value})}
-                  className="w-full px-6 py-4 rounded-2xl border-3 border-charcoal bg-white font-bold"
-                  placeholder="+1 (555) 000-0000"
+                  onChange={(e) => {
+                    setEditForm({ ...editForm, phone: e.target.value });
+                    if (profileErrors.phone) setProfileErrors((p) => ({ ...p, phone: '' }));
+                  }}
+                  aria-invalid={Boolean(profileErrors.phone)}
+                  className={`w-full px-6 py-4 rounded-2xl border-3 bg-white font-bold ${profileErrors.phone ? 'border-red-500' : 'border-charcoal'}`}
+                  placeholder="+91 98765 43210"
                 />
+                {profileErrors.phone && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{profileErrors.phone}</p>}
               </div>
               <div>
-                <label className="block text-xs font-black uppercase tracking-widest mb-2 opacity-50">Delivery Address</label>
-                <textarea 
+                <label htmlFor="profile-address" className="block text-xs font-black uppercase tracking-widest mb-2 opacity-50">Delivery Address</label>
+                <textarea
+                  id="profile-address"
                   value={editForm.address}
-                  onChange={(e) => setEditForm({...editForm, address: e.target.value})}
-                  className="w-full px-6 py-4 rounded-2xl border-3 border-charcoal bg-white font-bold h-32 resize-none"
-                  placeholder="123 Adventure Lane&#10;Playville, TOY 12345"
+                  onChange={(e) => {
+                    setEditForm({ ...editForm, address: e.target.value });
+                    if (profileErrors.address) setProfileErrors((p) => ({ ...p, address: '' }));
+                  }}
+                  aria-invalid={Boolean(profileErrors.address)}
+                  className={`w-full px-6 py-4 rounded-2xl border-3 bg-white font-bold h-32 resize-none ${profileErrors.address ? 'border-red-500' : 'border-charcoal'}`}
+                  placeholder="123 Adventure Lane&#10;Playville, 560001"
                 ></textarea>
+                {profileErrors.address && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{profileErrors.address}</p>}
               </div>
-              <button type="submit" className="w-full btn-pop bg-orange text-white border-4 border-charcoal py-4 rounded-2xl font-black text-lg uppercase tracking-wider">
-                Save Changes
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="w-full min-h-[48px] btn-pop bg-orange text-white border-4 border-charcoal py-4 rounded-2xl font-black text-lg uppercase tracking-wider disabled:opacity-50"
+              >
+                {savingProfile ? 'Saving...' : 'Save Changes'}
               </button>
             </form>
           </div>

@@ -4,22 +4,29 @@ import AdminLayout from '../../components/admin/AdminLayout';
 import LoadingScreen from '../../components/ui/LoadingScreen';
 import api from '../../lib/api';
 import { useAuthGuard } from '../../hooks/useAuthGuard';
+import PaginationControls from '../../components/ui/PaginationControls';
 
 export default function AdminSupport() {
-  const { isReady: authReady } = useAuthGuard({ requiredRole: 'ADMIN', redirectTo: '/' });
+  const { isReady: authReady } = useAuthGuard({ requiredRole: ['ADMIN', 'SUPER_ADMIN'], redirectTo: '/' });
   const [tickets, setTickets] = useState([]);
   const [fetching, setFetching] = useState(true);
   const [filter, setFilter] = useState('All');
+  const [page, setPage] = useState(0);
+  const [pageInfo, setPageInfo] = useState({ totalPages: 0, totalElements: 0 });
 
   useEffect(() => {
     if (!authReady) return;
-    fetchTickets();
-  }, [authReady]);
+    fetchTickets(page);
+  }, [authReady, page, filter]);
 
-  const fetchTickets = async () => {
+  const fetchTickets = async (pageNumber = page) => {
+    setFetching(true);
     try {
-      const response = await api.get('/api/support');
-      setTickets(response.data);
+      const response = await api.get('/api/support', {
+        params: { page: pageNumber, size: 25, status: filter === 'All' ? undefined : filter },
+      });
+      setTickets(response.data.items || []);
+      setPageInfo(response.data);
     } catch (error) {
       console.error('Failed to fetch tickets', error);
     } finally {
@@ -34,13 +41,11 @@ export default function AdminSupport() {
           'Content-Type': 'text/plain'
         }
       });
-      setTickets(tickets.map(t => t.id === id ? { ...t, status: newStatus } : t));
+      await fetchTickets(page);
     } catch (error) {
       alert('Failed to update status');
     }
   };
-
-  const filteredTickets = tickets.filter(t => filter === 'All' || t.status === filter);
 
   if (fetching) return <LoadingScreen message="Loading Help Desk..." />;
 
@@ -61,7 +66,7 @@ export default function AdminSupport() {
               {['All', 'Open', 'Resolved'].map(s => (
                 <button
                   key={s}
-                  onClick={() => setFilter(s)}
+                  onClick={() => { setFilter(s); setPage(0); }}
                   className={`px-6 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all ${filter === s ? 'bg-cedar text-white' : 'text-charcoal/40 hover:text-charcoal'}`}
                 >
                   {s}
@@ -71,13 +76,13 @@ export default function AdminSupport() {
           </header>
 
           <div className="grid gap-8">
-            {filteredTickets.length === 0 ? (
+            {tickets.length === 0 ? (
               <div className="text-center py-20 bg-white border-4 border-dashed border-charcoal/20 rounded-[40px]">
                 <iconify-icon icon="ph:confetti-bold" class="text-6xl text-charcoal/10 mb-4"></iconify-icon>
                 <p className="font-display text-2xl font-black text-charcoal/20">All quiet on the help front!</p>
               </div>
             ) : (
-              filteredTickets.map((ticket) => (
+              tickets.map((ticket) => (
                 <div key={ticket.id} className="relative group">
                   <div className={`absolute -inset-1 bg-charcoal rounded-[36px] -rotate-1 opacity-0 group-hover:opacity-100 transition-opacity`}></div>
                   <div className="relative bg-white border-4 border-charcoal rounded-[32px] p-8 shadow-[6px_6px_0px_0px_#3A322B]">
@@ -140,6 +145,7 @@ export default function AdminSupport() {
               ))
             )}
           </div>
+          <PaginationControls page={page} totalPages={pageInfo.totalPages} onPageChange={setPage} />
         </main>
       </AdminLayout>
     </>
