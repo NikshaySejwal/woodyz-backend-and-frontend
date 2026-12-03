@@ -7,6 +7,7 @@ import java.util.List;
 import javax.servlet.FilterChain;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -80,6 +81,27 @@ class RateLimitFilterTest {
         assertEquals("900", response.getHeader("Retry-After"));
     }
 
+    @Test
+    void failsClosedWhenRedisIsUnavailableAndRecoversWhenItReturns() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(new RecoveringRedisTemplate(), true);
+        int[] calls = {0};
+        FilterChain chain = (servletRequest, servletResponse) -> calls[0]++;
+        MockHttpServletResponse unavailableResponse = new MockHttpServletResponse();
+
+        filter.doFilter(new MockHttpServletRequest("GET", "/api/products/categories"),
+                unavailableResponse, chain);
+
+        assertEquals(503, unavailableResponse.getStatus());
+        assertEquals(0, calls[0]);
+
+        MockHttpServletResponse recoveredResponse = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("GET", "/api/products/categories"),
+                recoveredResponse, chain);
+
+        assertEquals(200, recoveredResponse.getStatus());
+        assertEquals(1, calls[0]);
+    }
+
     private static final class CountingRedisTemplate extends StringRedisTemplate {
         private final Long count;
 
@@ -90,6 +112,18 @@ class RateLimitFilterTest {
         @Override
         public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
             return (T) count;
+        }
+    }
+
+    private static final class RecoveringRedisTemplate extends StringRedisTemplate {
+        private int calls;
+
+        @Override
+        public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
+            if (calls++ == 0) {
+                throw new RedisConnectionFailureException("Redis unavailable");
+            }
+            return (T) Long.valueOf(1);
         }
     }
 }
