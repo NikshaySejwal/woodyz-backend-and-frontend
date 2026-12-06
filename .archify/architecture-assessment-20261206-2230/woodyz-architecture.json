@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "WOODYZ Existing Application Architecture",
+    "output": ".archify/architecture-assessment-20261206-2230/woodyz-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/NikshaySejwal/backend.git",
+      "provider": "github",
+      "revision": "edcb9211e0e5aa4b82df58cec3d29e9cf1369502",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "customer",
+      "type": "external",
+      "label": "Customer",
+      "sublabel": "Browser",
+      "sources": [
+        {"path": "woodyz-frontend/context/AuthContext.js", "line": 21, "end_line": 29},
+        {"path": "woodyz-frontend/lib/api.js", "line": 19, "end_line": 35}
+      ]
+    },
+    {
+      "id": "nextjs",
+      "type": "frontend",
+      "label": "Next.js Frontend",
+      "sublabel": "Pages Router / SSR",
+      "sources": [
+        {"path": "woodyz-frontend/pages/_app.js", "line": 1, "end_line": 41},
+        {"path": "woodyz-frontend/lib/api.js", "line": 1, "end_line": 17},
+        {"path": "woodyz-frontend/next.config.mjs", "line": 1, "end_line": 29}
+      ]
+    },
+    {
+      "id": "spring",
+      "type": "backend",
+      "label": "Spring Boot API",
+      "sublabel": "Monolith / REST",
+      "emphasis": true,
+      "sources": [
+        {"path": "backend/src/main/java/com/example/woodyzbackend/WoodyzBackendApplication.java", "line": 1, "end_line": 30},
+        {"path": "backend/pom.xml", "line": 1, "end_line": 96},
+        {"path": "backend/src/main/java/com/example/woodyzbackend/config/SecurityConfig.java", "line": 40, "end_line": 137}
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "JPA source of truth",
+      "sources": [
+        {"path": "docker-compose.yml", "line": 2, "end_line": 20},
+        {"path": "backend/src/main/resources/application.properties", "line": 1, "end_line": 15},
+        {"path": "backend/src/main/java/com/example/woodyzbackend/config/PostgresRlsInitializer.java", "line": 12, "end_line": 58}
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "Rate-limit counters",
+      "sources": [
+        {"path": "docker-compose.yml", "line": 22, "end_line": 31},
+        {"path": "backend/src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java", "line": 21, "end_line": 68},
+        {"path": "backend/src/main/resources/application.properties", "line": 43, "end_line": 49}
+      ]
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "sublabel": "Payments + webhooks",
+      "sources": [
+        {"path": "backend/src/main/java/com/example/woodyzbackend/controller/PaymentController.java", "line": 43, "end_line": 119},
+        {"path": "backend/src/main/java/com/example/woodyzbackend/service/StripeService.java", "line": 19, "end_line": 62}
+      ]
+    },
+    {
+      "id": "sendgrid",
+      "type": "external",
+      "label": "SendGrid",
+      "sublabel": "Transactional email",
+      "sources": [
+        {"path": "backend/src/main/java/com/example/woodyzbackend/service/EmailService.java", "line": 17, "end_line": 64},
+        {"path": "backend/src/main/java/com/example/woodyzbackend/config/SendGridConfig.java", "line": 10, "end_line": 29}
+      ]
+    },
+    {
+      "id": "uploads",
+      "type": "database",
+      "label": "Upload Storage",
+      "sublabel": "Host-mounted filesystem",
+      "sources": [
+        {"path": "docker-compose.yml", "line": 54, "end_line": 68},
+        {"path": "backend/src/main/resources/application.properties", "line": 50, "end_line": 54}
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Docker Compose Application",
+      "wraps": ["nextjs", "spring", "postgres", "redis", "uploads"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Application Security Boundary",
+      "wraps": ["spring", "postgres", "redis"]
+    }
+  ],
+  "connections": [
+    {"id": "browser-next", "from": "customer", "to": "nextjs", "label": "HTTPS / pages", "variant": "emphasis"},
+    {"id": "next-api", "from": "nextjs", "to": "spring", "label": "Axios REST / API URL", "variant": "emphasis"},
+    {"id": "spring-postgres", "from": "spring", "to": "postgres", "label": "JPA / JDBC / RLS", "variant": "emphasis"},
+    {"id": "spring-redis", "from": "spring", "to": "redis", "label": "rate-limit Lua counters"},
+    {"id": "spring-stripe", "from": "spring", "to": "stripe", "label": "Payment intents / verify webhook", "variant": "dashed"},
+    {"id": "stripe-webhook", "from": "stripe", "to": "spring", "label": "signed webhook", "variant": "security", "fromSide": "bottom", "toSide": "right"},
+    {"id": "spring-sendgrid", "from": "spring", "to": "sendgrid", "label": "order/reset email", "variant": "dashed"},
+    {"id": "spring-uploads", "from": "spring", "to": "uploads", "label": "image file I/O"}
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Primary Request Path",
+      "items": ["Browser calls Next.js-hosted UI", "Axios forwards REST calls to Spring Boot", "Spring services use JPA/JDBC and PostgreSQL"]
+    },
+    {
+      "dot": "rose",
+      "title": "Security",
+      "items": ["JWT filter sets Spring Security context", "Method and route authorization are enforced", "Optional PostgreSQL RLS is transaction-context aware"]
+    },
+    {
+      "dot": "amber",
+      "title": "External I/O",
+      "items": ["Stripe payment intent and webhook processing", "SendGrid transactional email", "Redis-backed rate limiting"]
+    }
+  ]
+}

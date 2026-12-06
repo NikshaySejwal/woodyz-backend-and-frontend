@@ -31,7 +31,7 @@ function MyApp({ Component, pageProps }) {
       <CartProvider>
         <Layout>
           <Component {...pageProps} />
-          <CookieConsent />
+          {!router.pathname.startsWith('/admin') && <CookieConsent />}
         </Layout>
       </CartProvider>
     </AuthProvider>

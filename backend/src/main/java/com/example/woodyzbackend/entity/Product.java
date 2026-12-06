@@ -27,6 +27,7 @@ public class Product implements Serializable {
     private String category;
     private String imageUrl;
     private Boolean published = true;
+    private Integer stockQuantity;
 
     public Long getId() {
         return id;
@@ -90,5 +91,14 @@ public class Product implements Serializable {
 
     public void setPublished(boolean published) {
         this.published = published;
+    }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public Integer getStockQuantity() {
+        return stockQuantity;
+    }
+
+    public void setStockQuantity(Integer stockQuantity) {
+        this.stockQuantity = stockQuantity;
     }
 }

@@ -22,6 +22,7 @@ import com.example.woodyzbackend.entity.Product;
 import com.example.woodyzbackend.repository.ProductRepository;
 import com.example.woodyzbackend.service.StripeService;
 import com.example.woodyzbackend.service.StripeWebhookService;
+import com.example.woodyzbackend.service.CouponService;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
 
@@ -48,6 +49,9 @@ public class PaymentController {
 
     @Autowired
     private StripeWebhookService stripeWebhookService;
+
+    @Autowired
+    private CouponService couponService;
 
     @Value("${app.commerce.enabled:false}")
     private boolean commerceEnabled;
@@ -108,6 +112,11 @@ public class PaymentController {
             if (!stripeService.isConfigured()) {
                 return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                         .body(Map.of("error", "Card payments are temporarily unavailable"));
+            }
+            String couponCode = data.get("couponCode") instanceof String
+                    ? (String) data.get("couponCode") : null;
+            if (couponCode != null && !couponCode.isBlank()) {
+                amount = couponService.discountedTotal(amount, couponCode);
             }
             String currency = "inr";
 

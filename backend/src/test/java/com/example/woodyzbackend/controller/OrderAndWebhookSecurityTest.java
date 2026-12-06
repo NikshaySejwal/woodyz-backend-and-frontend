@@ -27,6 +27,7 @@ import com.example.woodyzbackend.security.CustomAuthEntryPoint;
 import com.example.woodyzbackend.security.JwtTokenProvider;
 import com.example.woodyzbackend.security.PostgresRlsContext;
 import com.example.woodyzbackend.service.AdminAuditService;
+import com.example.woodyzbackend.service.CouponService;
 import com.example.woodyzbackend.service.OrderService;
 import com.example.woodyzbackend.service.StripeService;
 import com.example.woodyzbackend.service.StripeWebhookService;
@@ -49,6 +50,9 @@ class OrderAndWebhookSecurityTest {
 
     @MockBean
     private ProductRepository productRepository;
+
+    @MockBean
+    private CouponService couponService;
 
     @MockBean
     private StripeWebhookService stripeWebhookService;

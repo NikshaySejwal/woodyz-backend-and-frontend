@@ -8,6 +8,7 @@ import { useRouter } from 'next/router';
 const Layout = ({ children }) => {
   const { pathname } = useRouter();
   const isManufacturingPage = pathname === '/manufacturing' || pathname.startsWith('/manufacturing/');
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
 
   return (
     <div className="relative min-h-screen">
@@ -21,13 +22,13 @@ const Layout = ({ children }) => {
         <link rel="apple-touch-icon" href="/favicon.ico" />
       </Head>
 
-      {!isManufacturingPage && <AnnouncementBar />}
-      {!isManufacturingPage && <Header />}
+      {!isManufacturingPage && !isAdminPage && <AnnouncementBar />}
+      {!isManufacturingPage && !isAdminPage && <Header />}
 
       <main>{children}</main>
 
-      {!isManufacturingPage && <Footer />}
-      <SupportBubble />
+      {!isManufacturingPage && !isAdminPage && <Footer />}
+      {!isAdminPage && <SupportBubble />}
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyManufacturingQuote, toManufacturingQuotePayload, validateManufacturingQuote } from '../lib/manufacturingQuoteValidation.mjs';
+import { emptyManufacturingQuote, manufacturingCatalogQuoteFields, toManufacturingQuotePayload, validateManufacturingQuote } from '../lib/manufacturingQuoteValidation.mjs';
 
 const validQuote = () => ({
   ...emptyManufacturingQuote(),
@@ -46,4 +46,17 @@ test('rejects messages outside backend length limits and past delivery dates', (
   assert.ok(validateManufacturingQuote({ ...validQuote(), message: 'short' }, '2026-10-21').errors.message);
   assert.ok(validateManufacturingQuote({ ...validQuote(), message: 'x'.repeat(5001) }, '2026-10-21').errors.message);
   assert.ok(validateManufacturingQuote({ ...validQuote(), requiredDeliveryDate: '2026-10-20' }, '2026-10-21').errors.requiredDeliveryDate);
+});
+
+test('catalog quote action prefills item, minimum quantity, and first material', () => {
+  assert.deepEqual(manufacturingCatalogQuoteFields({
+    name: 'Custom MDF Plaque',
+    minOrderQuantity: 50,
+    materials: ['MDF', 'Acrylic'],
+  }), {
+    productType: 'Custom MDF Plaque',
+    quantity: '50',
+    materialPreference: 'MDF',
+    message: "I'm interested in Custom MDF Plaque.",
+  });
 });

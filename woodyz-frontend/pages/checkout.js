@@ -13,6 +13,7 @@ import FaqAccordion from '../components/ui/FaqAccordion';
 import { getUtmParams } from '../utils/utm';
 import api from '../lib/api';
 import { formatCurrency } from '../lib/currency';
+import { calculateDiscountedTotal } from '../lib/coupons.mjs';
 
 const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
   ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
@@ -21,11 +22,12 @@ const demoPaymentsEnabled = process.env.NEXT_PUBLIC_DEMO_PAYMENTS === 'true';
 const commerceEnabled = process.env.NEXT_PUBLIC_COMMERCE_ENABLED === 'true';
 const SHIPPING_SESSION_KEY = 'woodyz-checkout-shipping';
 
-const getCartFingerprint = (items) => JSON.stringify(
-  items
+const getCartFingerprint = (items, couponCode = '') => JSON.stringify({
+  items: items
     .map((item) => ({ productId: item.id, quantity: item.quantity, price: item.price }))
-    .sort((left, right) => left.productId - right.productId)
-);
+    .sort((left, right) => left.productId - right.productId),
+  couponCode,
+});
 
 export default function Checkout() {
   const { cartItems, cartTotal, clearCart, isLoaded } = useCart();
@@ -37,7 +39,23 @@ export default function Checkout() {
   const [shipping, setShipping] = useState({ firstName: '', lastName: '', address: '', city: '', zip: '' });
   const [shippingErrors, setShippingErrors] = useState({});
   const [checkoutStatus, setCheckoutStatus] = useState(null);
+  const [coupon, setCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
   const router = useRouter();
+  const discountedTotal = coupon ? calculateDiscountedTotal(cartTotal, coupon.discountPercent) : cartTotal;
+
+  useEffect(() => {
+    if (!router.isReady || typeof router.query.coupon !== 'string') return;
+    let active = true;
+    setCouponLoading(true);
+    setCouponError('');
+    api.post('/api/coupons/validate', { code: router.query.coupon })
+      .then(({ data }) => { if (active) setCoupon(data); })
+      .catch(() => { if (active) { setCoupon(null); setCouponError('The selected coupon is no longer valid. Return to your cart to apply another code.'); } })
+      .finally(() => { if (active) setCouponLoading(false); });
+    return () => { active = false; };
+  }, [router.isReady, router.query.coupon]);
 
   useEffect(() => {
     const savedShipping = window.sessionStorage.getItem(SHIPPING_SESSION_KEY);
@@ -105,10 +123,11 @@ export default function Checkout() {
       setClientSecret(router.query.payment_intent_client_secret);
       return;
     }
-    if (commerceEnabled && !demoPaymentsEnabled && stripePromise && cartTotal > 0 && user?.id) {
+    if (commerceEnabled && !demoPaymentsEnabled && stripePromise && cartTotal > 0 && user?.id
+        && (typeof router.query.coupon !== 'string' || coupon)) {
       let active = true;
       setClientSecret("");
-      const cartFingerprint = getCartFingerprint(cartItems);
+      const cartFingerprint = getCartFingerprint(cartItems, coupon?.code);
       const storageKey = `woodyz-payment-intent:${user.id}:${cartFingerprint}`;
       let requestKey = window.sessionStorage.getItem(storageKey);
       if (!requestKey) {
@@ -116,7 +135,8 @@ export default function Checkout() {
         window.sessionStorage.setItem(storageKey, requestKey);
       }
       api.post('/api/payments/create-payment-intent', {
-        items: cartItems.map((item) => ({ productId: item.id, quantity: item.quantity }))
+        items: cartItems.map((item) => ({ productId: item.id, quantity: item.quantity })),
+        couponCode: coupon?.code || null,
       }, { headers: { 'Idempotency-Key': requestKey } })
       .then((res) => {
         if (active) setClientSecret(res.data.clientSecret);
@@ -127,11 +147,11 @@ export default function Checkout() {
 
       return () => { active = false; };
     }
-  }, [cartItems, cartTotal, user?.id, router.isReady, router.query.payment_intent_client_secret]);
+  }, [cartItems, cartTotal, user?.id, router.isReady, router.query.payment_intent_client_secret, router.query.coupon, coupon?.code]);
 
   useEffect(() => {
     setDemoPayment(null);
-  }, [getCartFingerprint(cartItems)]);
+  }, [getCartFingerprint(cartItems, coupon?.code)]);
 
   // If not loaded yet, don't run redirect logic
   if (!isLoaded) return null;
@@ -152,10 +172,11 @@ export default function Checkout() {
       await api.post('/api/orders/', {
         paymentIntentId,
         deliveryAddress,
+        couponCode: coupon?.code || null,
         items: cartItems.map((item) => ({ productId: item.id, quantity: item.quantity })),
         ...(Object.keys(utm).length > 0 ? { utm } : {}),
       });
-      const cartFingerprint = getCartFingerprint(cartItems);
+      const cartFingerprint = getCartFingerprint(cartItems, coupon?.code);
       window.sessionStorage.removeItem(`woodyz-payment-intent:${user.id}:${cartFingerprint}`);
       window.sessionStorage.removeItem(SHIPPING_SESSION_KEY);
       setCheckoutStatus({
@@ -192,6 +213,7 @@ export default function Checkout() {
       const response = await api.post('/api/payments/demo-intent', {
         method: demoMethod,
         items: cartItems.map((item) => ({ productId: item.id, quantity: item.quantity })),
+        couponCode: coupon?.code || null,
       });
       setDemoPayment(response.data);
     } catch (error) {
@@ -286,7 +308,11 @@ export default function Checkout() {
                     Payment Details
                   </h2>
                   
-                  {demoPaymentsEnabled ? (
+                  {couponLoading ? (
+                    <p role="status" className="text-sm font-bold text-charcoal/60">Checking your coupon…</p>
+                  ) : couponError ? (
+                    <p role="alert" className="text-sm font-bold text-red-700">{couponError}</p>
+                  ) : demoPaymentsEnabled ? (
                     <div className="space-y-5">
                       <p role="status" className="rounded-xl border-2 border-orange bg-orange/10 p-4 text-sm font-bold">
                         Local demo only. No real payment is processed and no confirmation email is sent.
@@ -332,7 +358,7 @@ export default function Checkout() {
                     </p>
                   ) : clientSecret ? (
                     <Elements stripe={stripePromise} options={{ clientSecret }}>
-                      <CheckoutForm totalAmount={cartTotal} onPaymentSuccess={handleOrderCompletion} disabled={!shippingComplete || !user?.id} />
+                    <CheckoutForm totalAmount={discountedTotal} onPaymentSuccess={handleOrderCompletion} disabled={!shippingComplete || !user?.id} />
                     </Elements>
                   ) : (
                     <div className="animate-pulse flex flex-col items-center py-8">
@@ -372,7 +398,9 @@ export default function Checkout() {
                 </div>
                 
                 <div className="pt-6 border-t-4 border-charcoal">
-                  <OrderSummary total={cartTotal} />
+                  <OrderSummary total={discountedTotal} />
+                  {coupon && <p className="mt-3 text-right text-sm font-bold text-emerald-700">{coupon.code} · {coupon.discountPercent}% off</p>}
+                  {couponError && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{couponError}</p>}
                 </div>
               </div>
             </div>

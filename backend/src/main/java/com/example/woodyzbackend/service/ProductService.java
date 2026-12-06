@@ -50,6 +50,9 @@ public class ProductService {
 
     @SuppressWarnings("null")
     public Product saveProduct(Product product) {
+        if (product.getStockQuantity() != null && product.getStockQuantity() < 0) {
+            throw new IllegalArgumentException("Stock quantity cannot be negative");
+        }
         if (product.isPublished()
                 && (product.getName() == null || product.getName().isBlank()
                 || product.getDescription() == null || product.getDescription().isBlank()

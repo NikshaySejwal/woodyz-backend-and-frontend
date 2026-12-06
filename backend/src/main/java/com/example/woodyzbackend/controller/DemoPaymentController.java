@@ -17,6 +17,7 @@ import com.example.woodyzbackend.dto.DemoPaymentIntentRequest;
 import com.example.woodyzbackend.entity.Product;
 import com.example.woodyzbackend.repository.ProductRepository;
 import com.example.woodyzbackend.service.DemoPaymentService;
+import com.example.woodyzbackend.service.CouponService;
 
 @RestController
 @Profile("local-demo")
@@ -25,10 +26,13 @@ public class DemoPaymentController {
 
     private final ProductRepository productRepository;
     private final DemoPaymentService demoPaymentService;
+    private final CouponService couponService;
 
-    public DemoPaymentController(ProductRepository productRepository, DemoPaymentService demoPaymentService) {
+    public DemoPaymentController(ProductRepository productRepository, DemoPaymentService demoPaymentService,
+            CouponService couponService) {
         this.productRepository = productRepository;
         this.demoPaymentService = demoPaymentService;
+        this.couponService = couponService;
     }
 
     @PostMapping("/demo-intent")
@@ -60,6 +64,9 @@ public class DemoPaymentController {
                 amount += product.getPrice() * item.getQuantity();
             }
 
+            if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
+                amount = couponService.discountedTotal(amount, request.getCouponCode());
+            }
             String paymentId = demoPaymentService.createPayment(authentication.getName(), amount, request.getMethod());
             Map<String, Object> response = new HashMap<>();
             response.put("paymentIntentId", paymentId);

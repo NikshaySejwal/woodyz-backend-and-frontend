@@ -1,0 +1,599 @@
+{
+  "verdict": "attention",
+  "counts": {
+    "findings": 15,
+    "error": 1,
+    "warning": 8,
+    "info": 6,
+    "accepted": 0,
+    "acceptedErrors": 0,
+    "offDiagram": null
+  },
+  "review": null,
+  "groups": [
+    {
+      "code": "coupling/cycle",
+      "severity": "error",
+      "count": 1,
+      "ids": [
+        "COUP-228131211472"
+      ]
+    },
+    {
+      "code": "complexity/function",
+      "severity": "warning",
+      "count": 7,
+      "ids": [
+        "COMP-3e1799a19b3c",
+        "COMP-fd71608ccdcf",
+        "COMP-67823e8aa575",
+        "COMP-f1b453f305d7",
+        "COMP-1727d746437d",
+        "COMP-bf0cbe106258",
+        "COMP-ec4ee138c96a"
+      ]
+    },
+    {
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "count": 7,
+      "ids": [
+        "COUP-c10f4183eceb",
+        "COUP-3b287526fdf9",
+        "COUP-4594d4976fdb",
+        "COUP-0142ebe8d410",
+        "COUP-b4ec62cfe745",
+        "COUP-7948315d660e",
+        "COUP-4c8bcac241ce"
+      ]
+    }
+  ],
+  "priorities": [
+    "COUP-228131211472",
+    "COMP-3e1799a19b3c",
+    "COMP-fd71608ccdcf"
+  ],
+  "investigation": {
+    "leads": [
+      {
+        "id": "COUP-228131211472",
+        "code": "coupling/cycle",
+        "severity": "error",
+        "message": "6 modules form a structural Java dependency cycle: src/main/java/com/example/woodyzbackend/config → src/main/java/com/example/woodyzbackend/entity → src/main/java/com/example/woodyzbackend/config. Directory grouping does not establish file cycles or class initialization behavior.",
+        "where": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java:8",
+        "symbol": null,
+        "impact": {
+          "modules": 6,
+          "size": 0,
+          "fanIn": 20,
+          "files": 125
+        }
+      },
+      {
+        "id": "COMP-3e1799a19b3c",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "OpenApiConfig.accessFor(PathItem.HttpMethod,String) in src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java has cyclomatic complexity 40 (35 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java:56",
+        "symbol": "OpenApiConfig.accessFor(PathItem.HttpMethod,String)",
+        "impact": {
+          "modules": 1,
+          "size": 40,
+          "fanIn": 2,
+          "files": 8
+        }
+      },
+      {
+        "id": "COMP-fd71608ccdcf",
+        "code": "complexity/function",
+        "severity": "warning",
+        "message": "AdminSearchController.search(String,Authentication) in src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java has cyclomatic complexity 27 (51 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+        "where": "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java:46",
+        "symbol": "AdminSearchController.search(String,Authentication)",
+        "impact": {
+          "modules": 1,
+          "size": 27,
+          "fanIn": 0,
+          "files": 24
+        }
+      }
+    ],
+    "architecture": {
+      "modules": 9,
+      "edges": 22,
+      "hotspots": [
+        {
+          "id": "src-main-java-com-example-woodyzbackend-entity",
+          "path": "src/main/java/com/example/woodyzbackend/entity",
+          "files": 23,
+          "loc": 1833,
+          "fanIn": 6,
+          "fanOut": 2,
+          "instability": 0.25,
+          "entry": [
+            "src/main/java/com/example/woodyzbackend/entity/User.java",
+            "src/main/java/com/example/woodyzbackend/entity/Order.java",
+            "src/main/java/com/example/woodyzbackend/entity/Product.java"
+          ],
+          "readingWeight": 6978.882
+        },
+        {
+          "id": "src-main-java-com-example-woodyzbackend-service",
+          "path": "src/main/java/com/example/woodyzbackend/service",
+          "files": 20,
+          "loc": 2307,
+          "fanIn": 3,
+          "fanOut": 4,
+          "instability": 0.571,
+          "entry": [
+            "src/main/java/com/example/woodyzbackend/service/UserService.java",
+            "src/main/java/com/example/woodyzbackend/service/CouponService.java",
+            "src/main/java/com/example/woodyzbackend/service/ManufacturingCatalogService.java"
+          ],
+          "readingWeight": 6921
+        },
+        {
+          "id": "src-main-java-com-example-woodyzbackend-dto",
+          "path": "src/main/java/com/example/woodyzbackend/dto",
+          "files": 44,
+          "loc": 1905,
+          "fanIn": 3,
+          "fanOut": 1,
+          "instability": 0.25,
+          "entry": [
+            "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+            "src/main/java/com/example/woodyzbackend/dto/ManufacturingCatalogItemDTO.java",
+            "src/main/java/com/example/woodyzbackend/dto/PartyResponseDTO.java"
+          ],
+          "readingWeight": 5715
+        },
+        {
+          "id": "src-main-java-com-example-woodyzbackend-controller",
+          "path": "src/main/java/com/example/woodyzbackend/controller",
+          "files": 24,
+          "loc": 2159,
+          "fanIn": 0,
+          "fanOut": 7,
+          "instability": 1,
+          "entry": [
+            "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+            "src/main/java/com/example/woodyzbackend/controller/AdminInventoryController.java",
+            "src/main/java/com/example/woodyzbackend/controller/AdminManufacturingCatalogController.java"
+          ],
+          "readingWeight": 2159
+        },
+        {
+          "id": "src-main-java-com-example-woodyzbackend-config",
+          "path": "src/main/java/com/example/woodyzbackend/config",
+          "files": 8,
+          "loc": 822,
+          "fanIn": 2,
+          "fanOut": 4,
+          "instability": 0.667,
+          "entry": [
+            "src/main/java/com/example/woodyzbackend/config/Pagination.java",
+            "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java",
+            "src/main/java/com/example/woodyzbackend/config/AuthExceptionHandler.java"
+          ],
+          "readingWeight": 2124.839
+        }
+      ],
+      "hotspotRanking": "Connected modules ordered by loc * (1 + log2(1 + fanIn)), then fanIn, fanOut and id. A bounded reading order, not inferred business importance, defect severity or refactoring advice.",
+      "strongestEdges": [
+        {
+          "from": "src-main-java-com-example-woodyzbackend-service",
+          "to": "src-main-java-com-example-woodyzbackend-entity",
+          "weight": 188,
+          "sample": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java:11"
+        },
+        {
+          "from": "src-main-java-com-example-woodyzbackend-controller",
+          "to": "src-main-java-com-example-woodyzbackend-dto",
+          "weight": 140,
+          "sample": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java:21"
+        },
+        {
+          "from": "src-main-java-com-example-woodyzbackend-service",
+          "to": "src-main-java-com-example-woodyzbackend-dto",
+          "weight": 107,
+          "sample": "src/main/java/com/example/woodyzbackend/service/BillingService.java:18"
+        },
+        {
+          "from": "src-main-java-com-example-woodyzbackend-service",
+          "to": "src-main-java-com-example-woodyzbackend-repository",
+          "weight": 99,
+          "sample": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java:13"
+        },
+        {
+          "from": "src-main-java-com-example-woodyzbackend-controller",
+          "to": "src-main-java-com-example-woodyzbackend-entity",
+          "weight": 90,
+          "sample": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java:29"
+        }
+      ],
+      "structuralSignals": [
+        {
+          "id": "COUP-c10f4183eceb",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "src/main/java/com/example/woodyzbackend/entity: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module src-main-java-com-example-woodyzbackend-entity",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 6,
+            "files": 23
+          }
+        },
+        {
+          "id": "COUP-3b287526fdf9",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "src/main/java/com/example/woodyzbackend/repository: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module src-main-java-com-example-woodyzbackend-repository",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 4,
+            "files": 23
+          }
+        },
+        {
+          "id": "COUP-4594d4976fdb",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "src/main/java/com/example/woodyzbackend/dto: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module src-main-java-com-example-woodyzbackend-dto",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 44
+          }
+        },
+        {
+          "id": "COUP-0142ebe8d410",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "src/main/java/com/example/woodyzbackend/service: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module src-main-java-com-example-woodyzbackend-service",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 3,
+            "files": 20
+          }
+        },
+        {
+          "id": "COUP-b4ec62cfe745",
+          "code": "coupling/concentration",
+          "severity": "warning",
+          "message": "src/main/java/com/example/woodyzbackend/config: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+          "where": "module src-main-java-com-example-woodyzbackend-config",
+          "impact": {
+            "modules": 1,
+            "size": 0,
+            "fanIn": 2,
+            "files": 8
+          }
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "COUP-228131211472",
+      "code": "coupling/cycle",
+      "severity": "error",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-config",
+        "src-main-java-com-example-woodyzbackend-dto",
+        "src-main-java-com-example-woodyzbackend-entity",
+        "src-main-java-com-example-woodyzbackend-repository",
+        "src-main-java-com-example-woodyzbackend-security",
+        "src-main-java-com-example-woodyzbackend-service"
+      ],
+      "impact": {
+        "modules": 6,
+        "size": 0,
+        "fanIn": 20,
+        "files": 125
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-3e1799a19b3c",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-config"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 40,
+        "fanIn": 2,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-fd71608ccdcf",
+      "code": "complexity/function",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-controller"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 27,
+        "fanIn": 0,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-c10f4183eceb",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-entity"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 6,
+        "files": 23
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-3b287526fdf9",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-repository"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 4,
+        "files": 23
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-4594d4976fdb",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-dto"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 3,
+        "files": 44
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-0142ebe8d410",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 3,
+        "files": 20
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-b4ec62cfe745",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-config"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 8
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-7948315d660e",
+      "code": "coupling/concentration",
+      "severity": "warning",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-security"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 7
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-67823e8aa575",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-security"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 21,
+        "fanIn": 2,
+        "files": 7
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-f1b453f305d7",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-service"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 3,
+        "files": 20
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-1727d746437d",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-controller"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 19,
+        "fanIn": 0,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-bf0cbe106258",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-controller"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 18,
+        "fanIn": 0,
+        "files": 24
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COMP-ec4ee138c96a",
+      "code": "complexity/function",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-security"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 15,
+        "fanIn": 2,
+        "files": 7
+      },
+      "relatedIds": [],
+      "status": "open"
+    },
+    {
+      "id": "COUP-4c8bcac241ce",
+      "code": "coupling/concentration",
+      "severity": "info",
+      "componentIds": [],
+      "moduleIds": [
+        "src-main-java-com-example-woodyzbackend-exception"
+      ],
+      "impact": {
+        "modules": 1,
+        "size": 0,
+        "fanIn": 2,
+        "files": 2
+      },
+      "relatedIds": [],
+      "status": "open"
+    }
+  ],
+  "coverage": {
+    "language": "java",
+    "adapter": "java-parser@3.0.1",
+    "files": {
+      "analyzed": 152,
+      "excludedByRole": 33,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "excludePatterns": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/target/**/*.java",
+        "**/coverage/**",
+        "**/*.d.ts",
+        "**/venv/**",
+        "**/venv-*/**",
+        "**/.venv/**",
+        "**/site-packages/**",
+        "**/__pycache__/**",
+        "**/.pytest_cache/**",
+        "**/.git/**",
+        "**/_archive/**"
+      ],
+      "parseErrors": []
+    },
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 3
+      }
+    ],
+    "unresolved": {
+      "external": 1370,
+      "outside": 0,
+      "unknown": 66,
+      "opaque": 0
+    },
+    "rules": {
+      "run": [
+        "coupling/import-cycle",
+        "coupling/cycle",
+        "coupling/hub",
+        "coupling/concentration",
+        "complexity/function"
+      ],
+      "suppressed": []
+    },
+    "unmappedModules": [],
+    "boundaries": null,
+    "duplicates": null
+  }
+}

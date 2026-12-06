@@ -40,6 +40,9 @@ public class OrderService {
     @Autowired
     private StripeService stripeService;
 
+    @Autowired
+    private CouponService couponService;
+
     @Autowired(required = false)
     private DemoPaymentService demoPaymentService;
 
@@ -110,6 +113,9 @@ public class OrderService {
             throw new IllegalArgumentException("A verified payment and cart items are required");
         }
         double calculatedTotal = calculateTotal(order.getItems());
+        if (order.getCouponCode() != null && !order.getCouponCode().isBlank()) {
+            calculatedTotal = couponService.discountedTotal(calculatedTotal, order.getCouponCode());
+        }
         Order existingOrder = orderRepository.findByPaymentIntentId(order.getPaymentIntentId()).orElse(null);
         if (existingOrder != null) {
             if (!currentUser.getId().equals(existingOrder.getUserId())) {

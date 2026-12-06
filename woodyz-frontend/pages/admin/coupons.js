@@ -120,8 +120,8 @@ export default function AdminCoupons() {
               </form>
             </div>
 
-            <div className="bg-white border-4 border-charcoal rounded-[32px] overflow-hidden shadow-[8px_8px_0px_0px_#3A322B]">
-              <table className="w-full text-left border-collapse">
+            <div className="min-w-0 overflow-x-auto bg-white border-4 border-charcoal rounded-[32px] shadow-[8px_8px_0px_0px_#3A322B]">
+              <table className="w-full min-w-[600px] text-left border-collapse">
                 <thead>
                   <tr className="bg-charcoal text-white uppercase text-[10px] tracking-[0.2em] font-black">
                     <th className="px-6 py-4">Code</th>

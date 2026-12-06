@@ -102,18 +102,18 @@ export default function Login() {
                   {submitting ? 'Logging In...' : 'Log In'}
                 </button>
               </form>
+              <p className="mt-5 text-center font-bold text-charcoal/60">
+                Don&apos;t have an account?{' '}
+                <Link href="/auth/register" className="text-cedar font-black hover:underline">
+                  Register here
+                </Link>
+              </p>
             </div>
           </div>
 
           <p className="text-center mt-6">
             <Link href="/auth/forgot-password" className="text-cedar font-bold hover:underline text-sm">
               Forgot your password?
-            </Link>
-          </p>
-          <p className="text-center mt-4 font-bold text-charcoal/60">
-            Don&apos;t have an account?{' '}
-            <Link href="/auth/register" className="text-cedar font-black hover:underline">
-              Register here
             </Link>
           </p>
         </div>

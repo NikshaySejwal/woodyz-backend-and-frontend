@@ -1,42 +1,36 @@
 package com.example.woodyzbackend.controller;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Value;
+import javax.sql.DataSource;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Provides live developer/operator configuration information. Restricted to
- * ADMIN via SecurityConfig.
+ * Exposes a safe database health indicator to administrators.
  */
 @RestController
 @RequestMapping("/api/config")
 public class ConfigController {
 
-    @Value("${app.frontendOrigin:http://localhost:3000}")
-    private String frontendOrigin;
+    private static final Logger LOGGER = LoggerFactory.getLogger(ConfigController.class);
+    private final DataSource dataSource;
 
-    @Value("${spring.cache.type:simple}")
-    private String cacheType;
-
-    @Value("${spring.jpa.hibernate.ddl-auto:update}")
-    private String ddlAuto;
-
-    @Value("${spring.datasource.url:}")
-    private String datasourceUrl;
+    public ConfigController(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
 
     @GetMapping
-    public Map<String, Object> getConfig() {
-        Map<String, Object> config = new LinkedHashMap<>();
-        config.put("frontendOrigin", frontendOrigin);
-        config.put("cacheType", cacheType);
-        config.put("ddlAuto", ddlAuto);
-        // Mask credentials in the datasource URL
-        config.put("datasourceUrl", datasourceUrl.replaceAll("password=[^&;]*", "password=***"));
-        config.put("javaVersion", System.getProperty("java.version"));
-        return config;
+    public Map<String, String> getConfig() {
+        try (java.sql.Connection connection = dataSource.getConnection()) {
+            return Map.of("databaseStatus", connection.isValid(2) ? "DB: Connected" : "DB: Unavailable");
+        } catch (java.sql.SQLException exception) {
+            LOGGER.error("Database health check failed", exception);
+            return Map.of("databaseStatus", "DB: Unavailable");
+        }
     }
 }

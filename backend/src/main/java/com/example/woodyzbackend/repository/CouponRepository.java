@@ -9,4 +9,6 @@ import com.example.woodyzbackend.entity.Coupon;
 public interface CouponRepository extends JpaRepository<Coupon, Long> {
 
     boolean existsByCodeIgnoreCase(String code);
+
+    java.util.Optional<com.example.woodyzbackend.entity.Coupon> findByCodeIgnoreCase(String code);
 }

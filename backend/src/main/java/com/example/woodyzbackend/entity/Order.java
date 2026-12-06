@@ -32,6 +32,7 @@ public class Order {
     private double totalAmount;
     private String status; // e.g., "Pending", "Shipped", "Delivered"
     private String customerEmail;
+    private String couponCode;
     @javax.persistence.Column(name = "payment_intent_id")
     private String paymentIntentId;
     private String deliveryAddress;
@@ -79,6 +80,14 @@ public class Order {
 
     public void setCustomerEmail(String customerEmail) {
         this.customerEmail = customerEmail;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
     }
 
     public String getPaymentIntentId() {

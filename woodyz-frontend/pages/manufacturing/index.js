@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Seo from '../../components/Seo';
 import api from '../../lib/api';
+import { formatCurrency } from '../../lib/currency';
 import { getUtmParams } from '../../utils/utm';
 import {
   emptyManufacturingQuote,
+  manufacturingCatalogQuoteFields,
   toManufacturingQuotePayload,
   validateManufacturingQuote,
 } from '../../lib/manufacturingQuoteValidation.mjs';
@@ -33,6 +35,7 @@ function FieldError({ id, children }) {
 
 export default function ManufacturingPage() {
   const [pageContent, setPageContent] = useState(FALLBACK_CONTENT);
+  const [catalogItems, setCatalogItems] = useState([]);
   const [values, setValues] = useState(emptyManufacturingQuote);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -43,13 +46,27 @@ export default function ManufacturingPage() {
     api.get('/api/public/manufacturing-content')
       .then(({ data }) => setPageContent({ ...FALLBACK_CONTENT, ...data }))
       .catch((error) => console.error('Failed to load manufacturing page content; using defaults', error));
+    api.get('/api/public/manufacturing-catalog')
+      .then(({ data }) => setCatalogItems(data))
+      .catch((error) => console.error('Failed to load manufacturing catalog', error));
   }, []);
+
+  const productTypes = [...new Set([...products, ...catalogItems.map((item) => item.name)])];
 
   function updateField(event) {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
     setSubmitError('');
+  }
+
+  function requestCatalogQuote(item) {
+    setValues((current) => ({ ...current, ...manufacturingCatalogQuoteFields(item) }));
+    setErrors({});
+    setSubmitError('');
+    setSubmission(null);
+    document.getElementById('quote')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('quote-product')?.focus({ preventScroll: true });
   }
 
   async function handleSubmit(event) {
@@ -160,6 +177,29 @@ export default function ManufacturingPage() {
             </div>
           </section>
 
+          {!!catalogItems.length && <section id="catalog" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
+            <div className="mb-8 max-w-2xl">
+              <p className="text-xs font-extrabold uppercase tracking-[0.24em] text-amber-700">Manufacturing catalog</p>
+              <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Production-ready starting points.</h2>
+              <p className="mt-3 leading-relaxed text-[#252525]/65">Choose a template to prefill a quote request. Final pricing depends on your specifications.</p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {catalogItems.map((item) => (
+                <article key={item.id} className="flex flex-col border border-[#252525]/15 bg-[#fbfaf7] p-6">
+                  <h3 className="text-xl font-extrabold">{item.name}</h3>
+                  <p className="mt-3 flex-1 leading-relaxed text-[#252525]/65">{item.description}</p>
+                  <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-[#252525]/10 pt-5 text-sm">
+                    <div><dt className="text-xs font-bold uppercase tracking-wider text-[#252525]/50">MOQ</dt><dd className="mt-1 font-bold">{Number(item.minOrderQuantity).toLocaleString('en-IN')} units</dd></div>
+                    <div><dt className="text-xs font-bold uppercase tracking-wider text-[#252525]/50">Lead time</dt><dd className="mt-1 font-bold">{item.leadTime}</dd></div>
+                    <div className="col-span-2"><dt className="text-xs font-bold uppercase tracking-wider text-[#252525]/50">Base price range</dt><dd className="mt-1 font-bold">{formatCurrency(item.basePriceMin)}–{formatCurrency(item.basePriceMax)} / unit</dd></div>
+                    <div className="col-span-2"><dt className="text-xs font-bold uppercase tracking-wider text-[#252525]/50">Material options</dt><dd className="mt-1">{item.materials.join(', ')}</dd></div>
+                  </dl>
+                  <button type="button" onClick={() => requestCatalogQuote(item)} className="mt-6 rounded-lg bg-[#222321] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-amber-700">Request quote <span aria-hidden="true">→</span></button>
+                </article>
+              ))}
+            </div>
+          </section>}
+
           <section id="quote" className="bg-[#e7e2d9] px-5 py-16 sm:px-8 sm:py-20">
             <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[.72fr_1.28fr]">
               <div className="lg:sticky lg:top-10 lg:self-start">
@@ -209,7 +249,7 @@ export default function ManufacturingPage() {
                         <label htmlFor="quote-product" className="text-sm font-bold">Product type <span aria-hidden="true" className="text-amber-700">*</span></label>
                         <select id="quote-product" name="productType" value={values.productType} onChange={updateField} className={inputClass} aria-invalid={Boolean(errors.productType)} aria-describedby={errors.productType ? 'quote-product-error' : undefined}>
                           <option value="">Select a product</option>
-                          {products.map((product) => <option key={product} value={product}>{product}</option>)}
+                          {productTypes.map((product) => <option key={product} value={product}>{product}</option>)}
                         </select>
                         <FieldError id="quote-product-error">{errors.productType}</FieldError>
                       </div>

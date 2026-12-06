@@ -9,6 +9,7 @@ import { formatCurrency } from '../../lib/currency';
 
 const TABS = [
   { id: 'quotes', label: 'Quotes & Leads', roles: ['ADMIN', 'SUPER_ADMIN', 'SALES', 'MANUFACTURING', 'READ_ONLY'] },
+  { id: 'catalog', label: 'Manufacturing Catalog', roles: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING'] },
   { id: 'estimates', label: 'Estimates & Invoices', roles: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING', 'FINANCE', 'READ_ONLY'] },
   { id: 'jobs', label: 'Jobs', roles: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING', 'INVENTORY', 'READ_ONLY'] },
   { id: 'content', label: 'Page Content', roles: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING'] },
@@ -26,6 +27,17 @@ const blankEstimate = () => ({
   lineItems: [{ description: '', hsnSac: '', quantity: '1', rate: '0', gstRate: '18' }],
 });
 
+const blankCatalogItem = () => ({
+  name: '',
+  description: '',
+  minOrderQuantity: '1',
+  materials: '',
+  basePriceMin: '',
+  basePriceMax: '',
+  leadTime: '',
+  published: false,
+});
+
 function formatDate(value) {
   if (!value) return '—';
   const date = new Date(value);
@@ -41,6 +53,7 @@ export default function AdminManufacturing() {
   const router = useRouter();
   const [tab, setTab] = useState('quotes');
   const [quotes, setQuotes] = useState([]);
+  const [catalogItems, setCatalogItems] = useState([]);
   const [estimates, setEstimates] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -52,6 +65,8 @@ export default function AdminManufacturing() {
   const [quoteEdit, setQuoteEdit] = useState(null);
   const [leadDraft, setLeadDraft] = useState({ name: '', email: '', phone: '', company: '', productType: '', quantity: '1', message: '', requiredDeliveryDate: '', materialPreference: '', processPreference: '' });
   const [showLeadForm, setShowLeadForm] = useState(false);
+  const [catalogDraft, setCatalogDraft] = useState(null);
+  const [catalogEditId, setCatalogEditId] = useState(null);
   const [jobEdit, setJobEdit] = useState(null);
   const [estimateDraft, setEstimateDraft] = useState(blankEstimate);
   const [showEstimateForm, setShowEstimateForm] = useState(false);
@@ -69,20 +84,23 @@ export default function AdminManufacturing() {
       const role = user?.role;
       const allowed = {
         quotes: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING', 'SALES', 'READ_ONLY'].includes(role),
+        catalog: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING'].includes(role),
         estimates: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING', 'FINANCE', 'READ_ONLY'].includes(role),
         jobs: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING', 'INVENTORY', 'READ_ONLY'].includes(role),
         content: ['ADMIN', 'SUPER_ADMIN', 'MANUFACTURING', 'READ_ONLY'].includes(role),
         invoices: ['ADMIN', 'SUPER_ADMIN', 'FINANCE', 'READ_ONLY'].includes(role),
       };
       const empty = { data: [] };
-      const [quotesResponse, estimatesResponse, jobsResponse, contentResponse, invoicesResponse] = await Promise.all([
+      const [quotesResponse, catalogResponse, estimatesResponse, jobsResponse, contentResponse, invoicesResponse] = await Promise.all([
         allowed.quotes ? api.get('/api/admin/manufacturing/quotes') : Promise.resolve(empty),
+        allowed.catalog ? api.get('/api/admin/manufacturing/catalog') : Promise.resolve(empty),
         allowed.estimates ? api.get('/api/admin/manufacturing/estimates') : Promise.resolve(empty),
         allowed.jobs ? api.get('/api/admin/manufacturing/jobs') : Promise.resolve(empty),
         allowed.content ? api.get('/api/admin/manufacturing-content') : Promise.resolve({ data: { content: null, published: false } }),
         allowed.invoices ? api.get('/api/admin/manufacturing/invoices') : Promise.resolve(empty),
       ]);
       setQuotes(quotesResponse.data);
+      setCatalogItems(catalogResponse.data);
       setEstimates(estimatesResponse.data);
       setJobs(jobsResponse.data);
       setContent(contentResponse.data.content);
@@ -150,6 +168,49 @@ export default function AdminManufacturing() {
       await load();
     } catch (requestError) {
       setNotice(requestError.response?.data?.message || 'Lead could not be created. Check the required contact and project details.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveCatalogItem(event) {
+    event.preventDefault();
+    setSaving(true);
+    setNotice('');
+    try {
+      const payload = {
+        ...catalogDraft,
+        minOrderQuantity: Number(catalogDraft.minOrderQuantity),
+        materials: catalogDraft.materials.split('\n').map((item) => item.trim()).filter(Boolean),
+        basePriceMin: Number(catalogDraft.basePriceMin),
+        basePriceMax: Number(catalogDraft.basePriceMax),
+      };
+      if (catalogEditId) {
+        await api.put(`/api/admin/manufacturing/catalog/${catalogEditId}`, payload);
+      } else {
+        await api.post('/api/admin/manufacturing/catalog', payload);
+      }
+      setCatalogDraft(null);
+      setCatalogEditId(null);
+      setNotice(catalogEditId ? 'Catalog item updated.' : 'Catalog item created.');
+      await load();
+    } catch (requestError) {
+      setNotice(requestError.response?.data?.error || 'Catalog item could not be saved. Check the required fields and price range.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteCatalogItem(item) {
+    if (!window.confirm(`Delete "${item.name}" from the manufacturing catalog?`)) return;
+    setSaving(true);
+    setNotice('');
+    try {
+      await api.delete(`/api/admin/manufacturing/catalog/${item.id}`);
+      setNotice('Catalog item deleted.');
+      await load();
+    } catch (requestError) {
+      setNotice(requestError.response?.data?.error || 'Catalog item could not be deleted.');
     } finally {
       setSaving(false);
     }
@@ -276,6 +337,16 @@ export default function AdminManufacturing() {
     { key: 'actions', label: 'Actions', sortable: false, render: (job) => <button type="button" onClick={() => setJobEdit({ ...job, targetDeliveryDate: job.targetDeliveryDate || '', actualDeliveryDate: job.actualDeliveryDate || '', materialNotes: job.materialNotes || '', estimatedMaterialCost: job.estimatedMaterialCost ?? '', actualMaterialCost: job.actualMaterialCost ?? '' })} className="font-bold text-slate-900 underline underline-offset-2">Manage</button> },
   ];
 
+  const catalogColumns = [
+    { key: 'name', label: 'Template', render: (item) => <div><p className="font-bold">{item.name}</p><p className="max-w-sm text-xs text-slate-500">{item.description}</p></div> },
+    { key: 'minOrderQuantity', label: 'MOQ', render: (item) => `${item.minOrderQuantity} units` },
+    { key: 'materials', label: 'Materials', render: (item) => item.materials.join(', ') },
+    { key: 'basePriceMin', label: 'Base price range', render: (item) => `${formatCurrency(item.basePriceMin)}–${formatCurrency(item.basePriceMax)}` },
+    { key: 'leadTime', label: 'Lead time' },
+    { key: 'published', label: 'Visibility', render: (item) => <StatusBadge value={item.published ? 'PUBLISHED' : 'DRAFT'} /> },
+    { key: 'actions', label: 'Actions', sortable: false, render: (item) => <div className="flex gap-3"><button type="button" onClick={() => { setCatalogEditId(item.id); setCatalogDraft({ ...item, minOrderQuantity: String(item.minOrderQuantity), materials: item.materials.join('\n'), basePriceMin: String(item.basePriceMin), basePriceMax: String(item.basePriceMax) }); }} className="font-bold text-slate-900 underline underline-offset-2">Edit</button><button type="button" disabled={saving} onClick={() => deleteCatalogItem(item)} className="font-bold text-red-700 underline underline-offset-2 disabled:opacity-50">Delete</button></div> },
+  ];
+
   return (
     <>
       <Head><title>Manufacturing Operations | WOODYZ</title></Head>
@@ -290,6 +361,22 @@ export default function AdminManufacturing() {
         {notice && <p role="status" className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message" className="float-right text-slate-400">×</button></p>}
         {error ? <section role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-7"><h2 className="font-bold text-red-900">Manufacturing data unavailable</h2><p className="mt-2 text-sm text-red-800">{error}</p><button type="button" onClick={load} className="mt-4 rounded-lg bg-red-900 px-4 py-2 text-sm font-bold text-white">Try again</button></section>
           : tab === 'quotes' ? <div className="space-y-4"><div className="flex justify-end">{canEditQuotes && <button type="button" onClick={() => setShowLeadForm(true)} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Add lead</button>}</div><DataTable rows={quotes} loading={loading} columns={canEditQuotes ? quoteColumns : quoteColumns.filter((column) => column.key !== 'actions')} emptyMessage="New manufacturing inquiries will appear here." filters={[{ key: 'quote-status', label: 'Status', value: quoteStatusFilter, options: QUOTE_STATUSES.map((status) => ({ value: status, label: status.replaceAll('_', ' ') })), onChange: setQuoteStatusFilter, matches: (quote, value) => quote.status === value }]} /></div>
+            : tab === 'catalog' ? <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Manufacturing catalog</h2><p className="mt-1 text-sm text-slate-500">Published templates appear on the public manufacturing page.</p></div><button type="button" onClick={() => { setCatalogEditId(null); setCatalogDraft(blankCatalogItem()); }} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Add template</button></div>
+              {catalogDraft && <form onSubmit={saveCatalogItem} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2">
+                <div className="flex items-center justify-between sm:col-span-2"><h3 className="text-lg font-bold">{catalogEditId ? 'Edit template' : 'New template'}</h3><button type="button" onClick={() => { setCatalogDraft(null); setCatalogEditId(null); }} aria-label="Close" className="text-2xl text-slate-400">×</button></div>
+                <label className="text-sm font-semibold">Name<input required maxLength={120} value={catalogDraft.name} onChange={(event) => setCatalogDraft({ ...catalogDraft, name: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+                <label className="text-sm font-semibold">Lead time<input required maxLength={120} placeholder="e.g. 2–3 weeks" value={catalogDraft.leadTime} onChange={(event) => setCatalogDraft({ ...catalogDraft, leadTime: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+                <label className="text-sm font-semibold sm:col-span-2">Description<textarea required maxLength={2000} rows={3} value={catalogDraft.description} onChange={(event) => setCatalogDraft({ ...catalogDraft, description: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+                <label className="text-sm font-semibold">Minimum order quantity<input required type="number" min="1" max="1000000" step="1" value={catalogDraft.minOrderQuantity} onChange={(event) => setCatalogDraft({ ...catalogDraft, minOrderQuantity: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+                <label className="text-sm font-semibold">Material options<textarea required rows={3} placeholder={'MDF\nAcrylic'} value={catalogDraft.materials} onChange={(event) => setCatalogDraft({ ...catalogDraft, materials: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /><span className="text-xs font-normal text-slate-500">One option per line.</span></label>
+                <label className="text-sm font-semibold">Base price minimum (INR)<input required type="number" min="0.01" step="0.01" value={catalogDraft.basePriceMin} onChange={(event) => setCatalogDraft({ ...catalogDraft, basePriceMin: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+                <label className="text-sm font-semibold">Base price maximum (INR)<input required type="number" min="0.01" step="0.01" value={catalogDraft.basePriceMax} onChange={(event) => setCatalogDraft({ ...catalogDraft, basePriceMax: event.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" /></label>
+                <label className="flex items-center gap-2 text-sm font-semibold sm:col-span-2"><input type="checkbox" checked={catalogDraft.published} onChange={(event) => setCatalogDraft({ ...catalogDraft, published: event.target.checked })} /> Publish on /manufacturing</label>
+                <button disabled={saving} type="submit" className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">{saving ? 'Saving…' : catalogEditId ? 'Save changes' : 'Create template'}</button>
+              </form>}
+              <DataTable rows={catalogItems} loading={loading} columns={catalogColumns} emptyMessage="No manufacturing templates yet." />
+            </div>
             : tab === 'estimates' ? <div className="space-y-7">
               <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Estimates</h2>{canEditEstimates && <button type="button" disabled={!qualifiedQuotes.length} onClick={() => setShowEstimateForm(!showEstimateForm)} className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">{showEstimateForm ? 'Close form' : 'Create estimate'}</button>}</div>
               {showEstimateForm && canEditEstimates && <form onSubmit={createEstimate} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2">

@@ -6,6 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,16 +23,19 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
 
 import com.example.woodyzbackend.config.SecurityConfig;
+import com.example.woodyzbackend.repository.CouponRepository;
 import com.example.woodyzbackend.entity.Product;
 import com.example.woodyzbackend.security.CustomAuthEntryPoint;
 import com.example.woodyzbackend.security.JwtTokenProvider;
 import com.example.woodyzbackend.security.PostgresRlsContext;
 import com.example.woodyzbackend.service.ProductImageStorageService;
 import com.example.woodyzbackend.service.ProductService;
+import com.example.woodyzbackend.service.CouponService;
 
-@WebMvcTest(ProductController.class)
+@WebMvcTest({ProductController.class, CouponController.class})
 @Import({SecurityConfig.class, CustomAuthEntryPoint.class})
 @TestPropertySource(properties = {"app.security.require-https=false", "app.rate-limit.enabled=false"})
 class ProductControllerSecurityTest {
@@ -39,6 +45,12 @@ class ProductControllerSecurityTest {
 
     @MockBean
     private ProductService productService;
+
+    @MockBean
+    private CouponRepository couponRepository;
+
+    @MockBean
+    private CouponService couponService;
 
     @MockBean
     @SuppressWarnings("unused")
@@ -104,5 +116,38 @@ class ProductControllerSecurityTest {
                 .andExpect(status().isOk());
 
         verify(productService).getAllProducts(any(Pageable.class));
+    }
+
+    @Test
+    void publicProductResponseDoesNotExposeStock() throws Exception {
+        Product product = new Product();
+        product.setName("Board");
+        product.setStockQuantity(12);
+        when(productService.getProductById(7L)).thenReturn(product);
+
+        mockMvc.perform(get("/api/products/7"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stockQuantity").doesNotExist());
+    }
+
+    @Test
+    void productAndCouponMutationsRequireAdminRole() throws Exception {
+        String productJson = "{\"name\":\"Board\",\"description\":\"Wooden board\","
+                + "\"price\":20,\"published\":false,\"stockQuantity\":12}";
+        String couponJson = "{\"code\":\"WELCOME15\",\"discountPercent\":15,\"active\":true}";
+
+        for (org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request : List.of(
+                post("/api/products/").contentType(MediaType.APPLICATION_JSON).content(productJson),
+                put("/api/products/7").contentType(MediaType.APPLICATION_JSON).content(productJson),
+                delete("/api/products/7"),
+                post("/api/coupons").contentType(MediaType.APPLICATION_JSON).content(couponJson),
+                put("/api/coupons/7").contentType(MediaType.APPLICATION_JSON).content(couponJson),
+                delete("/api/coupons/7"))) {
+            mockMvc.perform(request).andExpect(status().isUnauthorized());
+            mockMvc.perform(request.with(user("customer").roles("USER")))
+                    .andExpect(status().isForbidden());
+        }
+
+        verifyNoInteractions(productService, couponRepository, couponService);
     }
 }

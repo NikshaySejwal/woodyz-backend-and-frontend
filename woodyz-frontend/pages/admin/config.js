@@ -37,22 +37,18 @@ export default function AdminConfig() {
       <AdminLayout activeTab="config">
         <main>
           <header className="mb-12">
-            <h1 className="font-display text-5xl font-black text-3d mb-2">System Configuration</h1>
-            <p className="text-lg font-bold text-charcoal/40">Live developer configuration settings.</p>
+            <h1 className="font-display text-5xl font-black text-3d mb-2">System Health</h1>
+            <p className="text-lg font-bold text-charcoal/40">Safe service availability indicators.</p>
           </header>
 
           <div className="bg-white border-4 border-charcoal rounded-[32px] p-8 shadow-[8px_8px_0px_0px_#3A322B]">
             {config ? (
-              <div className="grid gap-6">
-                {Object.entries(config).map(([key, value]) => (
-                  <div key={key} className="flex justify-between items-center py-4 border-b-2 border-charcoal/10 last:border-0">
-                    <span className="font-black uppercase tracking-widest text-xs text-charcoal/60">{key}</span>
-                    <span className="font-bold text-charcoal bg-cream px-4 py-2 rounded-xl border-2 border-charcoal/20">{String(value)}</span>
-                  </div>
-                ))}
+              <div className="flex items-center justify-between gap-4 py-4">
+                <span className="font-black uppercase tracking-widest text-xs text-charcoal/60">Database</span>
+                <span className="font-bold text-charcoal bg-cream px-4 py-2 rounded-xl border-2 border-charcoal/20">{config.databaseStatus}</span>
               </div>
             ) : (
-              <p>Failed to load configuration.</p>
+              <p role="alert">Health status could not be loaded.</p>
             )}
           </div>
         </main>

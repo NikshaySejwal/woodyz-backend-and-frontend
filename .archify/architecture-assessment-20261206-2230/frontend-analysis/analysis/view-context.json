@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "f1341503dc624dcd0f20952007a3b93c7f5e90bdd5539a7df021b4702a9829ea",
+    "findingsSha256": "3ad2c13253830d026c27e468f590b942e3bf3dbd74fd6b2e798919a38a6bade0"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node C:\\Users\\lucky\\.agents\\skills\\archify\\bin\\archify.mjs start C:\\Users\\lucky\\Desktop\\WOODYZ\\woodyz-frontend --out C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\frontend-analysis --locale en --language ts --config C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\project-map-frontend\\analysis.config.json --baseline C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\frontend-analysis\\baseline.json --quality standard",
+      "shell": "cmd.exe"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/.next/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/.git/**"
+    ],
+    "otherLanguages": [],
+    "boundaries": null
+  }
+}

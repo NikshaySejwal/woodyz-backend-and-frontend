@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.example.woodyzbackend.entity.Product;
 import com.example.woodyzbackend.config.Pagination;
 import com.example.woodyzbackend.dto.ApiPageResponse;
+import com.example.woodyzbackend.dto.ProductAdminDTO;
 import com.example.woodyzbackend.service.ProductImageStorageService;
 import com.example.woodyzbackend.service.ProductService;
 
@@ -71,14 +72,16 @@ public class ProductController {
     }
 
     @GetMapping("/admin")
-    public List<Product> getProductsForAdmin() {
-        return productService.getAllProducts(Pagination.request(0, 100)).getContent();
+    public List<ProductAdminDTO> getProductsForAdmin() {
+        return productService.getAllProducts(Pagination.request(0, 100)).getContent().stream()
+                .map(ProductAdminDTO::from).collect(java.util.stream.Collectors.toList());
     }
 
     @GetMapping(value = "/admin", params = "page")
-    public ApiPageResponse<Product> getProductsForAdminPage(@RequestParam int page,
+    public ApiPageResponse<ProductAdminDTO> getProductsForAdminPage(@RequestParam int page,
             @RequestParam(defaultValue = "25") int size) {
-        return ApiPageResponse.from(productService.getAllProducts(Pagination.request(page, size)));
+        return ApiPageResponse.from(productService.getAllProducts(Pagination.request(page, size))
+                .map(ProductAdminDTO::from));
     }
 
     @PostMapping("/images")
@@ -112,9 +115,9 @@ public class ProductController {
      * @return The created `Product` entity.
      */
     @PostMapping("/")
-    public Product createProduct(@RequestBody Product product) {
+    public ProductAdminDTO createProduct(@javax.validation.Valid @RequestBody ProductAdminDTO request) {
         try {
-            return productService.saveProduct(product);
+            return ProductAdminDTO.from(productService.saveProduct(request.toProduct()));
         } catch (IllegalArgumentException exception) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
@@ -129,10 +132,12 @@ public class ProductController {
      * @return The updated `Product` entity.
      */
     @PutMapping("/{id}")
-    public Product updateProduct(@PathVariable Long id, @RequestBody Product product) {
+    public ProductAdminDTO updateProduct(@PathVariable Long id,
+            @javax.validation.Valid @RequestBody ProductAdminDTO request) {
+        Product product = request.toProduct();
         product.setId(id);
         try {
-            return productService.saveProduct(product);
+            return ProductAdminDTO.from(productService.saveProduct(product));
         } catch (IllegalArgumentException exception) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST, exception.getMessage(), exception);

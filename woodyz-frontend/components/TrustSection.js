@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 const TrustSection = () => (
-  <section id="story" className="py-24 bg-cream">
+  <section id="impact" className="py-24 bg-cream">
     <div className="max-w-4xl mx-auto px-6 text-center">
       <div className="inline-flex items-center justify-center w-20 h-20 bg-white border-4 border-charcoal rounded-[28px] mb-8 shadow-[6px_6px_0px_0px_#3A322B]">
         <iconify-icon icon="ph:info-bold" class="text-4xl text-cedar"></iconify-icon>

@@ -82,6 +82,24 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void rateLimitsRegistrationAndManufacturingQuoteSubmissions() throws Exception {
+        for (String path : List.of("/api/auth/signup", "/api/manufacturing/quotes")) {
+            RateLimitFilter filter = new RateLimitFilter(new CountingRedisTemplate(11L), true);
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+            request.setRemoteAddr("127.0.0.1");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            FilterChain chain = (servletRequest, servletResponse) -> {
+                throw new AssertionError("Over-limit public requests must not reach the application");
+            };
+
+            filter.doFilter(request, response, chain);
+
+            assertEquals(429, response.getStatus(), path);
+            assertEquals("900", response.getHeader("Retry-After"), path);
+        }
+    }
+
+    @Test
     void failsClosedWhenRedisIsUnavailableAndRecoversWhenItReturns() throws Exception {
         RateLimitFilter filter = new RateLimitFilter(new RecoveringRedisTemplate(), true);
         int[] calls = {0};

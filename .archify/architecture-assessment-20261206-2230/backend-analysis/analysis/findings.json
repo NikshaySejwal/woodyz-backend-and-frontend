@@ -1,0 +1,1165 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "edcb9211e0e5aa4b82df58cec3d29e9cf1369502",
+    "sourceKind": "working-tree",
+    "root": "backend",
+    "url": "https://github.com/NikshaySejwal/backend.git",
+    "language": "java",
+    "adapter": "java-parser@3.0.1",
+    "adapterRevision": 14,
+    "snapshotId": "552fe64e15c3fdd4d0eaeb1a959908a87d53b22fa59e35ca12ee095b3d37a1db"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 1,
+    "warnings": 8,
+    "info": 6,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "java",
+    "adapter": "java-parser@3.0.1",
+    "adapterRevision": 14,
+    "configDigest": "6352ac7c60ad60d648d6bc7c05bf1960a6db7ad20370d972b422f9e8c9d446a2",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3
+    },
+    "coverage": {
+      "files": 152,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-3e1799a19b3c",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "OpenApiConfig.accessFor(PathItem.HttpMethod,String) in src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java has cyclomatic complexity 40 (35 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java",
+        "function": "OpenApiConfig.accessFor(PathItem.HttpMethod,String)",
+        "line": 56,
+        "endLine": 90
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 40,
+        "nesting": 1,
+        "deepestLine": 58,
+        "length": 35
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java"
+        ],
+        "lines": [
+          56,
+          90
+        ],
+        "sha256": "67fe816a1dfdc0388504853155b618270f5946d079950cb0af56783c4b3345d2"
+      }
+    },
+    {
+      "id": "COMP-fd71608ccdcf",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AdminSearchController.search(String,Authentication) in src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java has cyclomatic complexity 27 (51 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java",
+        "function": "AdminSearchController.search(String,Authentication)",
+        "line": 46,
+        "endLine": 96
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 2,
+        "deepestLine": 69,
+        "length": 51
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java"
+        ],
+        "lines": [
+          46,
+          96
+        ],
+        "sha256": "c4e3c9dc374fbefb6d71a4db135f6db26eb39c92e3fbc2540e636e49f4b0315b"
+      }
+    },
+    {
+      "id": "COMP-1727d746437d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "DemoPaymentController.createDemoIntent(DemoPaymentIntentRequest,Authentication) in src/main/java/com/example/woodyzbackend/controller/DemoPaymentController.java has cyclomatic complexity 19 (43 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/java/com/example/woodyzbackend/controller/DemoPaymentController.java",
+        "function": "DemoPaymentController.createDemoIntent(DemoPaymentIntentRequest,Authentication)",
+        "line": 38,
+        "endLine": 80
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 3,
+        "deepestLine": 50,
+        "length": 43
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/controller/DemoPaymentController.java"
+        ],
+        "lines": [
+          38,
+          80
+        ],
+        "sha256": "61e76662698a05c78d56ecad4890a6476f7afd05c334f034d41e4109321d63e0"
+      }
+    },
+    {
+      "id": "COMP-bf0cbe106258",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "PaymentController.createPaymentIntent(Map<String,Object>,String,Authentication) in src/main/java/com/example/woodyzbackend/controller/PaymentController.java has cyclomatic complexity 18 (68 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/java/com/example/woodyzbackend/controller/PaymentController.java",
+        "function": "PaymentController.createPaymentIntent(Map<String,Object>,String,Authentication)",
+        "line": 69,
+        "endLine": 136
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 18,
+        "nesting": 3,
+        "deepestLine": 95,
+        "length": 68
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/controller/PaymentController.java"
+        ],
+        "lines": [
+          69,
+          136
+        ],
+        "sha256": "16d91effa1eb8a4c130856d523bf2182f5d5dc7169a0f57d54a95880126811ad"
+      }
+    },
+    {
+      "id": "COMP-67823e8aa575",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "PostgresRlsContext.setStaffPermissions(java.util.Set<String>) in src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java has cyclomatic complexity 21 (47 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+        "function": "PostgresRlsContext.setStaffPermissions(java.util.Set<String>)",
+        "line": 109,
+        "endLine": 155
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 21,
+        "nesting": 0,
+        "deepestLine": 109,
+        "length": 47
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java"
+        ],
+        "lines": [
+          109,
+          155
+        ],
+        "sha256": "444adff9dcb4fafe765fe340c916db58eab4f2947bf94c917068495357d7cab8"
+      }
+    },
+    {
+      "id": "COMP-ec4ee138c96a",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "RateLimitFilter.limitFor(HttpServletRequest) in src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java has cyclomatic complexity 15 (26 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java",
+        "function": "RateLimitFilter.limitFor(HttpServletRequest)",
+        "line": 84,
+        "endLine": 109
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 2,
+        "deepestLine": 86,
+        "length": 26
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java"
+        ],
+        "lines": [
+          84,
+          109
+        ],
+        "sha256": "926499b6eafd8674a3236891e947c55977efecba77bc630f8d29c96ed590319c"
+      }
+    },
+    {
+      "id": "COMP-f1b453f305d7",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "OrderService.saveCustomerOrder(Order,Authentication) in src/main/java/com/example/woodyzbackend/service/OrderService.java has cyclomatic complexity 19 (53 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "src/main/java/com/example/woodyzbackend/service/OrderService.java",
+        "function": "OrderService.saveCustomerOrder(Order,Authentication)",
+        "line": 97,
+        "endLine": 149
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 3,
+        "deepestLine": 132,
+        "length": 53
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/service/OrderService.java"
+        ],
+        "lines": [
+          97,
+          149
+        ],
+        "sha256": "c037ae319f3487a203fd1617e06fa7d0de305cf6424426c5814049a9d4d4340d"
+      }
+    },
+    {
+      "id": "COUP-b4ec62cfe745",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "src/main/java/com/example/woodyzbackend/config: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "src-main-java-com-example-woodyzbackend-config"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 2,
+          "dependencies": 4,
+          "modules": 8,
+          "share": 0.75,
+          "sample": [
+            "src-main-java-com-example-woodyzbackend-controller",
+            "src-main-java-com-example-woodyzbackend-dto",
+            "src-main-java-com-example-woodyzbackend-entity",
+            "src-main-java-com-example-woodyzbackend-repository",
+            "src-main-java-com-example-woodyzbackend-security",
+            "src-main-java-com-example-woodyzbackend-service"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/config/AuthExceptionHandler.java",
+          "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java",
+          "src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java",
+          "src/main/java/com/example/woodyzbackend/config/Pagination.java",
+          "src/main/java/com/example/woodyzbackend/config/PostgresRlsInitializer.java",
+          "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+          "src/main/java/com/example/woodyzbackend/config/SendGridConfig.java"
+        ],
+        "sha256": "e626fc2798f62db4dc6b80613f50d7cd077c7d9de653ef62c88ee61fbe0bc93e"
+      }
+    },
+    {
+      "id": "COUP-4594d4976fdb",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "src/main/java/com/example/woodyzbackend/dto: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "src-main-java-com-example-woodyzbackend-dto"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 3,
+          "dependencies": 1,
+          "modules": 8,
+          "share": 0.75,
+          "sample": [
+            "src-main-java-com-example-woodyzbackend-config",
+            "src-main-java-com-example-woodyzbackend-controller",
+            "src-main-java-com-example-woodyzbackend-entity",
+            "src-main-java-com-example-woodyzbackend-repository",
+            "src-main-java-com-example-woodyzbackend-security",
+            "src-main-java-com-example-woodyzbackend-service"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/dto/AdminSearchResultDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ApiPageResponse.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingLineDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingPaymentRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingPreviewDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingStatusDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/CouponValidationRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/DemoPaymentIntentRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/EstimateInvoiceConversionDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ExpenseRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/InventoryItemRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/JwtResponse.java",
+          "src/main/java/com/example/woodyzbackend/dto/LoginRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingCatalogItemDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateCreateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateLineDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateStatusDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingFaqDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingInvoiceResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingJobUpdateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentAdminDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentUpdateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteAdminUpdateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteRequestCreateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteSubmissionResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PartyRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PartyResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ProductAdminDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderLineDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderReceiptDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderStatusDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ReviewSummaryDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/SignUpRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/StockAdjustmentDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/SupportTicketCreateRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/UserProfileDTO.java"
+        ],
+        "sha256": "51f8ef5a35b89ef762e5052e5755f1f16f76063a524ad548371c1f2f65e6038d"
+      }
+    },
+    {
+      "id": "COUP-c10f4183eceb",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "src/main/java/com/example/woodyzbackend/entity: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "src-main-java-com-example-woodyzbackend-entity"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 6,
+          "dependencies": 2,
+          "modules": 8,
+          "share": 0.75,
+          "sample": [
+            "src-main-java-com-example-woodyzbackend-config",
+            "src-main-java-com-example-woodyzbackend-controller",
+            "src-main-java-com-example-woodyzbackend-dto",
+            "src-main-java-com-example-woodyzbackend-repository",
+            "src-main-java-com-example-woodyzbackend-security",
+            "src-main-java-com-example-woodyzbackend-service"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/entity/AdminAuditEvent.java",
+          "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java",
+          "src/main/java/com/example/woodyzbackend/entity/Coupon.java",
+          "src/main/java/com/example/woodyzbackend/entity/Expense.java",
+          "src/main/java/com/example/woodyzbackend/entity/InventoryItem.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingCatalogItem.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingEstimate.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingJob.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingPageContent.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingQuoteRequest.java",
+          "src/main/java/com/example/woodyzbackend/entity/Order.java",
+          "src/main/java/com/example/woodyzbackend/entity/OrderStatusHistory.java",
+          "src/main/java/com/example/woodyzbackend/entity/Party.java",
+          "src/main/java/com/example/woodyzbackend/entity/PasswordResetToken.java",
+          "src/main/java/com/example/woodyzbackend/entity/Product.java",
+          "src/main/java/com/example/woodyzbackend/entity/PurchaseOrder.java",
+          "src/main/java/com/example/woodyzbackend/entity/PurchaseOrderLine.java",
+          "src/main/java/com/example/woodyzbackend/entity/Review.java",
+          "src/main/java/com/example/woodyzbackend/entity/StockMovement.java",
+          "src/main/java/com/example/woodyzbackend/entity/StripeWebhookEvent.java",
+          "src/main/java/com/example/woodyzbackend/entity/SupportTicket.java",
+          "src/main/java/com/example/woodyzbackend/entity/User.java"
+        ],
+        "sha256": "4b5f4e92cf2542dc5084b6b11aa162ffad46e7bc6bd92cc0bb04058b4eecac76"
+      }
+    },
+    {
+      "id": "COUP-4c8bcac241ce",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "src/main/java/com/example/woodyzbackend/exception: 7 of the other 8 modules depend on it directly or through other modules (88%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "src-main-java-com-example-woodyzbackend-exception"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 7,
+          "direct": 2,
+          "dependencies": 0,
+          "modules": 8,
+          "share": 0.88,
+          "sample": [
+            "src-main-java-com-example-woodyzbackend-config",
+            "src-main-java-com-example-woodyzbackend-controller",
+            "src-main-java-com-example-woodyzbackend-dto",
+            "src-main-java-com-example-woodyzbackend-entity",
+            "src-main-java-com-example-woodyzbackend-repository",
+            "src-main-java-com-example-woodyzbackend-security",
+            "src-main-java-com-example-woodyzbackend-service"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java",
+          "src/main/java/com/example/woodyzbackend/exception/GlobalExceptionHandler.java"
+        ],
+        "sha256": "a450e9a803914267d6101df5b6956e3fa223b67b187791a01e6b354eaf016360"
+      }
+    },
+    {
+      "id": "COUP-3b287526fdf9",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "src/main/java/com/example/woodyzbackend/repository: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "src-main-java-com-example-woodyzbackend-repository"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 4,
+          "dependencies": 1,
+          "modules": 8,
+          "share": 0.75,
+          "sample": [
+            "src-main-java-com-example-woodyzbackend-config",
+            "src-main-java-com-example-woodyzbackend-controller",
+            "src-main-java-com-example-woodyzbackend-dto",
+            "src-main-java-com-example-woodyzbackend-entity",
+            "src-main-java-com-example-woodyzbackend-security",
+            "src-main-java-com-example-woodyzbackend-service"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/BillingPaymentRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/CouponRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ExpenseRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/InventoryItemRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingCatalogItemRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingEstimateRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingInvoiceRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingJobRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingPageContentRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingQuoteRequestRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/OrderRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/OrderStatusHistoryRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PartyRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PasswordResetTokenRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ProductRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PurchaseOrderLineRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PurchaseOrderRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ReviewRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/StockMovementRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/StripeWebhookEventRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/SupportTicketRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/UserRepository.java"
+        ],
+        "sha256": "a4a54d1173a2b01f8b85380e5f9b28376be9b206d8a3c6056f8fc62a869a3ff3"
+      }
+    },
+    {
+      "id": "COUP-7948315d660e",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "src/main/java/com/example/woodyzbackend/security: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "src-main-java-com-example-woodyzbackend-security"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 2,
+          "dependencies": 3,
+          "modules": 8,
+          "share": 0.75,
+          "sample": [
+            "src-main-java-com-example-woodyzbackend-config",
+            "src-main-java-com-example-woodyzbackend-controller",
+            "src-main-java-com-example-woodyzbackend-dto",
+            "src-main-java-com-example-woodyzbackend-entity",
+            "src-main-java-com-example-woodyzbackend-repository",
+            "src-main-java-com-example-woodyzbackend-service"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/security/AdminAuditFilter.java",
+          "src/main/java/com/example/woodyzbackend/security/CustomAuthEntryPoint.java",
+          "src/main/java/com/example/woodyzbackend/security/JwtAuthenticationFilter.java",
+          "src/main/java/com/example/woodyzbackend/security/JwtTokenProvider.java",
+          "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+          "src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java",
+          "src/main/java/com/example/woodyzbackend/security/RequestLoggingFilter.java"
+        ],
+        "sha256": "006876c95f48e683a8b13610e3424cceb1c3da0971dd275b39e67e1501adf0cd"
+      }
+    },
+    {
+      "id": "COUP-0142ebe8d410",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "src/main/java/com/example/woodyzbackend/service: 6 of the other 8 modules depend on it directly or through other modules (75%). This is a static fact about where the project is concentrated, not proof that the module should be split.",
+      "subject": {
+        "module": "src-main-java-com-example-woodyzbackend-service"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 6,
+          "direct": 3,
+          "dependencies": 4,
+          "modules": 8,
+          "share": 0.75,
+          "sample": [
+            "src-main-java-com-example-woodyzbackend-config",
+            "src-main-java-com-example-woodyzbackend-controller",
+            "src-main-java-com-example-woodyzbackend-dto",
+            "src-main-java-com-example-woodyzbackend-entity",
+            "src-main-java-com-example-woodyzbackend-repository",
+            "src-main-java-com-example-woodyzbackend-security"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "src/main/java/com/example/woodyzbackend/service/CouponService.java",
+          "src/main/java/com/example/woodyzbackend/service/DemoPaymentService.java",
+          "src/main/java/com/example/woodyzbackend/service/EmailService.java",
+          "src/main/java/com/example/woodyzbackend/service/InventoryOperationsService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingCatalogService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingOperationsService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingPageContentService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingQuoteRequestService.java",
+          "src/main/java/com/example/woodyzbackend/service/OrderService.java",
+          "src/main/java/com/example/woodyzbackend/service/PasswordResetService.java",
+          "src/main/java/com/example/woodyzbackend/service/ProductImageStorageService.java",
+          "src/main/java/com/example/woodyzbackend/service/ProductService.java",
+          "src/main/java/com/example/woodyzbackend/service/ReviewService.java",
+          "src/main/java/com/example/woodyzbackend/service/StripeService.java",
+          "src/main/java/com/example/woodyzbackend/service/StripeWebhookService.java",
+          "src/main/java/com/example/woodyzbackend/service/SupportTicketService.java",
+          "src/main/java/com/example/woodyzbackend/service/UserDetailsServiceImpl.java",
+          "src/main/java/com/example/woodyzbackend/service/UserService.java"
+        ],
+        "sha256": "06ed46bbd2d7f3ed5ae581a0d5abc42d4f1c59081378ab3d4410b4ed0e5bf9fe"
+      }
+    },
+    {
+      "id": "COUP-228131211472",
+      "code": "coupling/cycle",
+      "dimension": "coupling",
+      "severity": "error",
+      "confidence": 1,
+      "message": "6 modules form a structural Java dependency cycle: src/main/java/com/example/woodyzbackend/config → src/main/java/com/example/woodyzbackend/entity → src/main/java/com/example/woodyzbackend/config. Directory grouping does not establish file cycles or class initialization behavior.",
+      "subject": {
+        "modules": [
+          "src-main-java-com-example-woodyzbackend-config",
+          "src-main-java-com-example-woodyzbackend-dto",
+          "src-main-java-com-example-woodyzbackend-entity",
+          "src-main-java-com-example-woodyzbackend-repository",
+          "src-main-java-com-example-woodyzbackend-security",
+          "src-main-java-com-example-woodyzbackend-service"
+        ]
+      },
+      "evidence": {
+        "kind": "structural",
+        "path": [
+          "src-main-java-com-example-woodyzbackend-config",
+          "src-main-java-com-example-woodyzbackend-entity"
+        ],
+        "edges": [
+          {
+            "from": "src-main-java-com-example-woodyzbackend-config",
+            "to": "src-main-java-com-example-woodyzbackend-entity",
+            "weight": 11,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-config",
+            "to": "src-main-java-com-example-woodyzbackend-repository",
+            "weight": 7,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-config",
+            "to": "src-main-java-com-example-woodyzbackend-security",
+            "weight": 23,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-config",
+            "to": "src-main-java-com-example-woodyzbackend-service",
+            "weight": 1,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-dto",
+            "to": "src-main-java-com-example-woodyzbackend-entity",
+            "weight": 26,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-entity",
+            "to": "src-main-java-com-example-woodyzbackend-config",
+            "weight": 2,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-entity",
+            "to": "src-main-java-com-example-woodyzbackend-dto",
+            "weight": 4,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-repository",
+            "to": "src-main-java-com-example-woodyzbackend-entity",
+            "weight": 47,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-security",
+            "to": "src-main-java-com-example-woodyzbackend-entity",
+            "weight": 2,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-security",
+            "to": "src-main-java-com-example-woodyzbackend-repository",
+            "weight": 3,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-security",
+            "to": "src-main-java-com-example-woodyzbackend-service",
+            "weight": 1,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-service",
+            "to": "src-main-java-com-example-woodyzbackend-dto",
+            "weight": 107,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-service",
+            "to": "src-main-java-com-example-woodyzbackend-entity",
+            "weight": 188,
+            "lazy": 0
+          },
+          {
+            "from": "src-main-java-com-example-woodyzbackend-service",
+            "to": "src-main-java-com-example-woodyzbackend-repository",
+            "weight": 99,
+            "lazy": 0
+          }
+        ],
+        "closingLazyImports": [],
+        "imports": [
+          {
+            "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+            "line": 8,
+            "to": "src/main/java/com/example/woodyzbackend/entity/Product.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+            "line": 9,
+            "to": "src/main/java/com/example/woodyzbackend/entity/User.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+            "line": 10,
+            "to": "src/main/java/com/example/woodyzbackend/repository/OrderRepository.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+            "line": 11,
+            "to": "src/main/java/com/example/woodyzbackend/repository/OrderStatusHistoryRepository.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+            "line": 35,
+            "to": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+            "line": 17,
+            "to": "src/main/java/com/example/woodyzbackend/security/CustomAuthEntryPoint.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+            "line": 165,
+            "to": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+            "line": 10,
+            "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+            "line": 44,
+            "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/entity/SupportTicket.java",
+            "line": 13,
+            "to": "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/entity/SupportTicket.java",
+            "line": 28,
+            "to": "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java"
+          },
+          {
+            "file": "src/main/java/com/example/woodyzbackend/entity/Order.java",
+            "line": 15,
+            "to": "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java"
+          }
+        ],
+        "totalImports": 521,
+        "threshold": null
+      },
+      "supportedFixes": [
+        "move the shared piece both sides need into a new leaf module",
+        "invert one edge by passing the dependency in as a parameter",
+        "review package boundaries and public APIs before moving types"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "src/main/java/com/example/woodyzbackend/config/AuthExceptionHandler.java",
+          "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java",
+          "src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java",
+          "src/main/java/com/example/woodyzbackend/config/Pagination.java",
+          "src/main/java/com/example/woodyzbackend/config/PostgresRlsInitializer.java",
+          "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+          "src/main/java/com/example/woodyzbackend/config/SendGridConfig.java",
+          "src/main/java/com/example/woodyzbackend/dto/AdminSearchResultDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ApiPageResponse.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingLineDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingPaymentRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingPreviewDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/BillingStatusDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/CouponValidationRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/DemoPaymentIntentRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/EstimateInvoiceConversionDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ExpenseRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/InventoryItemRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/JwtResponse.java",
+          "src/main/java/com/example/woodyzbackend/dto/LoginRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingCatalogItemDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateCreateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateLineDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateStatusDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingFaqDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingInvoiceResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingJobUpdateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentAdminDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentUpdateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteAdminUpdateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteRequestCreateDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteSubmissionResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PartyRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PartyResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ProductAdminDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderLineDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderReceiptDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderResponseDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderStatusDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/ReviewSummaryDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/SignUpRequest.java",
+          "src/main/java/com/example/woodyzbackend/dto/StockAdjustmentDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/SupportTicketCreateRequestDTO.java",
+          "src/main/java/com/example/woodyzbackend/dto/UserProfileDTO.java",
+          "src/main/java/com/example/woodyzbackend/entity/AdminAuditEvent.java",
+          "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java",
+          "src/main/java/com/example/woodyzbackend/entity/Coupon.java",
+          "src/main/java/com/example/woodyzbackend/entity/Expense.java",
+          "src/main/java/com/example/woodyzbackend/entity/InventoryItem.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingCatalogItem.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingEstimate.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingJob.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingPageContent.java",
+          "src/main/java/com/example/woodyzbackend/entity/ManufacturingQuoteRequest.java",
+          "src/main/java/com/example/woodyzbackend/entity/Order.java",
+          "src/main/java/com/example/woodyzbackend/entity/OrderStatusHistory.java",
+          "src/main/java/com/example/woodyzbackend/entity/Party.java",
+          "src/main/java/com/example/woodyzbackend/entity/PasswordResetToken.java",
+          "src/main/java/com/example/woodyzbackend/entity/Product.java",
+          "src/main/java/com/example/woodyzbackend/entity/PurchaseOrder.java",
+          "src/main/java/com/example/woodyzbackend/entity/PurchaseOrderLine.java",
+          "src/main/java/com/example/woodyzbackend/entity/Review.java",
+          "src/main/java/com/example/woodyzbackend/entity/StockMovement.java",
+          "src/main/java/com/example/woodyzbackend/entity/StripeWebhookEvent.java",
+          "src/main/java/com/example/woodyzbackend/entity/SupportTicket.java",
+          "src/main/java/com/example/woodyzbackend/entity/User.java",
+          "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/BillingPaymentRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/CouponRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ExpenseRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/InventoryItemRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingCatalogItemRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingEstimateRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingInvoiceRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingJobRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingPageContentRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ManufacturingQuoteRequestRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/OrderRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/OrderStatusHistoryRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PartyRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PasswordResetTokenRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ProductRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PurchaseOrderLineRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/PurchaseOrderRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/ReviewRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/StockMovementRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/StripeWebhookEventRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/SupportTicketRepository.java",
+          "src/main/java/com/example/woodyzbackend/repository/UserRepository.java",
+          "src/main/java/com/example/woodyzbackend/security/AdminAuditFilter.java",
+          "src/main/java/com/example/woodyzbackend/security/CustomAuthEntryPoint.java",
+          "src/main/java/com/example/woodyzbackend/security/JwtAuthenticationFilter.java",
+          "src/main/java/com/example/woodyzbackend/security/JwtTokenProvider.java",
+          "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+          "src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java",
+          "src/main/java/com/example/woodyzbackend/security/RequestLoggingFilter.java",
+          "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "src/main/java/com/example/woodyzbackend/service/CouponService.java",
+          "src/main/java/com/example/woodyzbackend/service/DemoPaymentService.java",
+          "src/main/java/com/example/woodyzbackend/service/EmailService.java",
+          "src/main/java/com/example/woodyzbackend/service/InventoryOperationsService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingCatalogService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingOperationsService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingPageContentService.java",
+          "src/main/java/com/example/woodyzbackend/service/ManufacturingQuoteRequestService.java",
+          "src/main/java/com/example/woodyzbackend/service/OrderService.java",
+          "src/main/java/com/example/woodyzbackend/service/PasswordResetService.java",
+          "src/main/java/com/example/woodyzbackend/service/ProductImageStorageService.java",
+          "src/main/java/com/example/woodyzbackend/service/ProductService.java",
+          "src/main/java/com/example/woodyzbackend/service/ReviewService.java",
+          "src/main/java/com/example/woodyzbackend/service/StripeService.java",
+          "src/main/java/com/example/woodyzbackend/service/StripeWebhookService.java",
+          "src/main/java/com/example/woodyzbackend/service/SupportTicketService.java",
+          "src/main/java/com/example/woodyzbackend/service/UserDetailsServiceImpl.java",
+          "src/main/java/com/example/woodyzbackend/service/UserService.java"
+        ],
+        "sha256": "63ed6bef823b6eb788e7d5be917e9f4591f7aca76472876e37cbe71ffb7970a9"
+      }
+    }
+  ]
+}

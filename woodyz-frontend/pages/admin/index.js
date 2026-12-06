@@ -15,6 +15,7 @@ const createProductDraft = () => ({
   category: '',
   imageUrl: '',
   published: false,
+  stockQuantity: '',
 });
 
 export default function AdminDashboard() {
@@ -30,6 +31,7 @@ export default function AdminDashboard() {
   const [newProduct, setNewProduct] = useState(createProductDraft);
   const [fetchError, setFetchError] = useState('');
   const [publicationFilter, setPublicationFilter] = useState('');
+  const [actionMessage, setActionMessage] = useState(null);
 
   useEffect(() => {
     if (!authReady) return;
@@ -67,9 +69,10 @@ export default function AdminDashboard() {
     if (!confirm(`Delete ${selectedProducts.length} selected products?`)) return;
     try {
       await Promise.all(selectedProducts.map((product) => api.delete(`/api/products/${product.id}`)));
+      setActionMessage({ type: 'success', text: `${selectedProducts.length} product(s) deleted.` });
       await fetchData(productPage);
     } catch (error) {
-      alert('Some products could not be deleted. Refresh the list and review the remaining records.');
+      setActionMessage({ type: 'error', text: error.response?.data?.message || 'Some products could not be deleted. Review the list and try again.' });
       await fetchData(productPage);
     }
   };
@@ -78,9 +81,10 @@ export default function AdminDashboard() {
     if (confirm('Are you sure you want to delete this product?')) {
       try {
         await api.delete(`/api/products/${id}`);
+        setActionMessage({ type: 'success', text: 'Product deleted.' });
         await fetchData(productPage);
       } catch (error) {
-        alert('Failed to delete product');
+        setActionMessage({ type: 'error', text: error.response?.data?.message || 'Product could not be deleted. Refresh and try again.' });
       }
     }
   };
@@ -99,6 +103,7 @@ export default function AdminDashboard() {
         ...newProduct,
         imageUrl,
         price: parseFloat(newProduct.price),
+        stockQuantity: newProduct.stockQuantity === '' ? null : Number(newProduct.stockQuantity),
         published: newProduct.published !== false,
       };
       
@@ -185,11 +190,13 @@ export default function AdminDashboard() {
             columns={[
               { key: 'name', label: 'Product', searchValue: (product) => `${product.name} ${product.description || ''}`, render: (product) => <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-slate-100">{product.imageUrl ? <img src={resolveAssetUrl(product.imageUrl)} alt="" className="h-full w-full object-cover" /> : <iconify-icon icon="ph:cube-bold" class="text-xl text-slate-400" />}</div><div><p className="font-bold text-slate-900">{product.name}</p><p className="max-w-xs truncate text-xs text-slate-500">{product.description}</p></div></div> },
               { key: 'price', label: 'Price', render: (product) => <span className="font-semibold">{formatCurrency(product.price)}</span> },
+              { key: 'stockQuantity', label: 'Stock', render: (product) => product.stockQuantity == null ? 'Not tracked' : product.stockQuantity },
               { key: 'category', label: 'Category', render: (product) => product.category || 'Uncategorized' },
               { key: 'published', label: 'Status', render: (product) => <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${product.published === false ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>{product.published === false ? 'Draft' : 'Published'}</span> },
               { key: 'actions', label: 'Actions', sortable: false, render: (product) => <div className="flex gap-2"><button type="button" onClick={() => { setNewProduct({ ...product, price: String(product.price), published: product.published !== false }); setImageFile(null); setIsModalOpen(true); }} className="rounded-lg px-2 py-1 font-bold text-slate-700 hover:bg-slate-100">Edit</button><button type="button" onClick={() => handleDelete(product.id)} className="rounded-lg px-2 py-1 font-bold text-red-700 hover:bg-red-50">Delete</button></div> },
             ]}
           />
+          {actionMessage && <p role={actionMessage.type === 'error' ? 'alert' : 'status'} className={`mt-4 rounded-xl border px-4 py-3 text-sm font-bold ${actionMessage.type === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>{actionMessage.text}</p>}
         </main>
 
         {/* Add/Edit Product Modal */}
@@ -244,6 +251,18 @@ export default function AdminDashboard() {
                       onChange={(e) => setNewProduct({...newProduct, category: e.target.value})}
                       className="w-full px-6 py-4 rounded-2xl border-3 border-charcoal bg-cream font-bold"
                       placeholder="Enter the approved product category"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black uppercase tracking-widest mb-2 opacity-50">Stock quantity (optional)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={newProduct.stockQuantity ?? ''}
+                      onChange={(e) => setNewProduct({ ...newProduct, stockQuantity: e.target.value })}
+                      className="w-full px-6 py-4 rounded-2xl border-3 border-charcoal bg-cream font-bold"
+                      placeholder="Leave blank if untracked"
                     />
                   </div>
                   <div className="md:col-span-2">

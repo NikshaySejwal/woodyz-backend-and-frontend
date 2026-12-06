@@ -33,7 +33,9 @@ import com.example.woodyzbackend.security.PostgresRlsContext;
 import com.example.woodyzbackend.service.ManufacturingQuoteRequestService;
 
 @WebMvcTest({ManufacturingQuoteRequestController.class, AdminManufacturingQuoteController.class,
-        AdminManufacturingContentController.class, PublicManufacturingContentController.class})
+        AdminManufacturingContentController.class, PublicManufacturingContentController.class,
+        AdminManufacturingCatalogController.class, PublicManufacturingCatalogController.class,
+        com.example.woodyzbackend.controller.ConfigController.class})
 @Import({SecurityConfig.class, CustomAuthEntryPoint.class})
 @TestPropertySource(properties = {"app.security.require-https=false", "app.rate-limit.enabled=false"})
 @SuppressWarnings("null")
@@ -50,6 +52,12 @@ class ManufacturingQuoteRequestSecurityTest {
 
     @MockBean
     private com.example.woodyzbackend.service.ManufacturingPageContentService contentService;
+
+    @MockBean
+    private com.example.woodyzbackend.service.ManufacturingCatalogService catalogService;
+
+    @MockBean
+    private javax.sql.DataSource dataSource;
 
     @MockBean
     @SuppressWarnings("unused")
@@ -92,6 +100,58 @@ class ManufacturingQuoteRequestSecurityTest {
     void manufacturingPageContentCanBeReadPublicly() throws Exception {
         mockMvc.perform(get("/api/public/manufacturing-content"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void publishedManufacturingCatalogCanBeReadPublicly() throws Exception {
+        when(catalogService.getPublishedItems()).thenReturn(List.of(catalogItem()));
+
+        mockMvc.perform(get("/api/public/manufacturing-catalog"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Custom MDF Plaque"))
+                .andExpect(jsonPath("$[0].minOrderQuantity").value(50));
+    }
+
+    @Test
+    void manufacturingStaffCanReadAdminCatalog() throws Exception {
+        when(catalogService.getAdminItems()).thenReturn(List.of(catalogItem()));
+
+        mockMvc.perform(get("/api/admin/manufacturing/catalog")
+                .with(user("maker").roles("MANUFACTURING")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].published").value(true));
+    }
+
+    @Test
+    void customersCannotReadAdminCatalog() throws Exception {
+        mockMvc.perform(get("/api/admin/manufacturing/catalog")
+                .with(user("customer").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void configEndpointReturnsOnlySafeDatabaseHealthToAdmins() throws Exception {
+        java.sql.Connection connection = org.mockito.Mockito.mock(java.sql.Connection.class);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.isValid(2)).thenReturn(true);
+
+        mockMvc.perform(get("/api/config").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.databaseStatus").value("DB: Connected"))
+                .andExpect(jsonPath("$.datasourceUrl").doesNotExist())
+                .andExpect(jsonPath("$.ddlAuto").doesNotExist());
+    }
+
+    @Test
+    void customersCannotReadSystemConfig() throws Exception {
+        mockMvc.perform(get("/api/config").with(user("customer").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anonymousUserCannotReadSystemConfig() throws Exception {
+        mockMvc.perform(get("/api/config"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -227,6 +287,20 @@ class ManufacturingQuoteRequestSecurityTest {
         quote.setStatus("NEW");
         quote.setCreatedAt(LocalDateTime.now());
         return quote;
+    }
+
+    private com.example.woodyzbackend.dto.ManufacturingCatalogItemDTO catalogItem() {
+        com.example.woodyzbackend.dto.ManufacturingCatalogItemDTO item = new com.example.woodyzbackend.dto.ManufacturingCatalogItemDTO();
+        item.setId(3L);
+        item.setName("Custom MDF Plaque");
+        item.setDescription("Custom engraved plaque");
+        item.setMinOrderQuantity(50);
+        item.setMaterials(List.of("MDF", "Acrylic"));
+        item.setBasePriceMin(new java.math.BigDecimal("100.00"));
+        item.setBasePriceMax(new java.math.BigDecimal("250.00"));
+        item.setLeadTime("2-3 weeks");
+        item.setPublished(true);
+        return item;
     }
 
     private String validJsonWithWhitespace() {

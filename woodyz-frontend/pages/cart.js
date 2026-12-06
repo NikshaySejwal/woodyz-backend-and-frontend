@@ -6,12 +6,36 @@ import { useCart } from '../context/CartContext';
 import OrderSummary from '../components/ui/OrderSummary';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { formatCurrency } from '../lib/currency';
+import { calculateDiscountedTotal } from '../lib/coupons.mjs';
+import api from '../lib/api';
 
 export default function Cart() {
   const router = useRouter();
   const { cartItems, updateQuantity, removeFromCart, cartTotal, cartCount, isLoaded } = useCart();
   const [itemToRemove, setItemToRemove] = useState(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
   const commerceEnabled = process.env.NEXT_PUBLIC_COMMERCE_ENABLED === 'true';
+  const discountedTotal = coupon ? calculateDiscountedTotal(cartTotal, coupon.discountPercent) : cartTotal;
+
+  const applyCoupon = async (event) => {
+    event.preventDefault();
+    setCouponLoading(true);
+    setCouponError('');
+    setCoupon(null);
+    try {
+      const { data } = await api.post('/api/coupons/validate', { code: couponInput.trim().toUpperCase() });
+      setCoupon(data);
+    } catch (error) {
+      setCouponError(error.response?.status === 404
+        ? 'That coupon is invalid, inactive, or expired.'
+        : 'Coupon could not be checked. Please try again.');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
 
   if (!isLoaded) {
     return null; // Avoid hydration mismatch on initial render
@@ -86,7 +110,17 @@ export default function Cart() {
               <div className="flex flex-col md:flex-row gap-8 items-start">
                 <div className="flex-grow bg-white border-4 border-charcoal rounded-[32px] p-8">
                   <h4 className="font-display text-2xl font-black mb-6">Order Summary</h4>
-                  <OrderSummary total={cartTotal} />
+                  <form onSubmit={applyCoupon} className="mb-6">
+                    <label htmlFor="cart-coupon" className="mb-2 block text-xs font-black uppercase tracking-widest text-charcoal/60">Promo code</label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input id="cart-coupon" value={couponInput} onChange={(event) => { setCouponInput(event.target.value); setCouponError(''); setCoupon(null); }} maxLength={80} className="min-w-0 flex-1 rounded-xl border-2 border-charcoal bg-cream px-4 py-3 font-bold uppercase" placeholder="Enter code" />
+                      <button type="submit" disabled={!couponInput.trim() || couponLoading} className="rounded-xl border-2 border-charcoal bg-white px-5 py-3 text-xs font-black uppercase tracking-widest disabled:opacity-50">{couponLoading ? 'Checking…' : 'Apply'}</button>
+                    </div>
+                    {couponError && <p role="alert" className="mt-2 text-sm font-bold text-red-700">{couponError}</p>}
+                    {coupon && <p role="status" className="mt-2 text-sm font-bold text-emerald-700">{coupon.code} applied — {coupon.discountPercent}% off.</p>}
+                  </form>
+                  <OrderSummary total={discountedTotal} />
+                  {coupon && <p className="mt-3 text-right text-sm font-bold text-emerald-700">You save {formatCurrency(cartTotal - discountedTotal)}</p>}
                 </div>
 
                 <div className="w-full md:w-80 space-y-4">
@@ -98,7 +132,7 @@ export default function Cart() {
                       } else if (cartItems.length === 0) {
                         router.push('/products');
                       } else {
-                        router.push('/checkout');
+                        router.push({ pathname: '/checkout', query: coupon ? { coupon: coupon.code } : {} });
                       }
                     }}
                     className="block w-full text-center btn-pop bg-cedar text-white border-4 border-charcoal px-8 py-5 rounded-[24px] font-black text-lg uppercase tracking-widest no-underline disabled:opacity-50"

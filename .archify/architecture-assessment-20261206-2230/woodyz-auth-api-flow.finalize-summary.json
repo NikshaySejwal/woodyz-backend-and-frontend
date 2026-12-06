@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\woodyz-auth-api-flow.json",
+    "sha256": "0be739d2db9e2c1f60d3b3fe92f82d46f08b2a26bd0282a1188e136c489d0f45",
+    "bytes": 4682
+  },
+  "artifact": {
+    "path": "C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\woodyz-auth-api-flow.html",
+    "sha256": "e761115c9316ecb6b4e3e73479e93480bb1148880c6b07f205efa16cb8f7657d",
+    "bytes": 942454
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\woodyz-auth-api-flow.finalize.json",
+    "summaryReceipt": "C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\woodyz-auth-api-flow.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\woodyz-auth-api-flow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "edcb9211e0e5aa4b82df58cec3d29e9cf1369502",
+    "count": 11
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T16:59:54.375Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 5764,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

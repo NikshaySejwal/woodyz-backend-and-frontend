@@ -1,0 +1,980 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "edcb9211e0e5aa4b82df58cec3d29e9cf1369502",
+    "sourceKind": "working-tree",
+    "root": "backend",
+    "url": "https://github.com/NikshaySejwal/backend.git",
+    "language": "java",
+    "adapter": "java-parser@3.0.1",
+    "adapterRevision": 14,
+    "snapshotId": "552fe64e15c3fdd4d0eaeb1a959908a87d53b22fa59e35ca12ee095b3d37a1db"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": [],
+    "java": "packages"
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 33
+  },
+  "modules": [
+    {
+      "id": "src-main-java-com-example-woodyzbackend",
+      "label": "src/main/java/com/example/woodyzbackend",
+      "path": "src/main/java/com/example/woodyzbackend",
+      "files": 1,
+      "loc": 56,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/WoodyzBackendApplication.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-config",
+      "label": "src/main/java/com/example/woodyzbackend/config",
+      "path": "src/main/java/com/example/woodyzbackend/config",
+      "files": 8,
+      "loc": 822,
+      "fanIn": 2,
+      "fanOut": 4,
+      "instability": 0.667,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/config/Pagination.java",
+        "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java",
+        "src/main/java/com/example/woodyzbackend/config/AuthExceptionHandler.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-controller",
+      "label": "src/main/java/com/example/woodyzbackend/controller",
+      "path": "src/main/java/com/example/woodyzbackend/controller",
+      "files": 24,
+      "loc": 2159,
+      "fanIn": 0,
+      "fanOut": 7,
+      "instability": 1,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+        "src/main/java/com/example/woodyzbackend/controller/AdminInventoryController.java",
+        "src/main/java/com/example/woodyzbackend/controller/AdminManufacturingCatalogController.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-dto",
+      "label": "src/main/java/com/example/woodyzbackend/dto",
+      "path": "src/main/java/com/example/woodyzbackend/dto",
+      "files": 44,
+      "loc": 1905,
+      "fanIn": 3,
+      "fanOut": 1,
+      "instability": 0.25,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+        "src/main/java/com/example/woodyzbackend/dto/ManufacturingCatalogItemDTO.java",
+        "src/main/java/com/example/woodyzbackend/dto/PartyResponseDTO.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-entity",
+      "label": "src/main/java/com/example/woodyzbackend/entity",
+      "path": "src/main/java/com/example/woodyzbackend/entity",
+      "files": 23,
+      "loc": 1833,
+      "fanIn": 6,
+      "fanOut": 2,
+      "instability": 0.25,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/entity/User.java",
+        "src/main/java/com/example/woodyzbackend/entity/Order.java",
+        "src/main/java/com/example/woodyzbackend/entity/Product.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-exception",
+      "label": "src/main/java/com/example/woodyzbackend/exception",
+      "path": "src/main/java/com/example/woodyzbackend/exception",
+      "files": 2,
+      "loc": 72,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java",
+        "src/main/java/com/example/woodyzbackend/exception/GlobalExceptionHandler.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-repository",
+      "label": "src/main/java/com/example/woodyzbackend/repository",
+      "path": "src/main/java/com/example/woodyzbackend/repository",
+      "files": 23,
+      "loc": 397,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/repository/ProductRepository.java",
+        "src/main/java/com/example/woodyzbackend/repository/UserRepository.java",
+        "src/main/java/com/example/woodyzbackend/repository/ManufacturingInvoiceRepository.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-security",
+      "label": "src/main/java/com/example/woodyzbackend/security",
+      "path": "src/main/java/com/example/woodyzbackend/security",
+      "files": 7,
+      "loc": 582,
+      "fanIn": 2,
+      "fanOut": 3,
+      "instability": 0.6,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/security/JwtAuthenticationFilter.java",
+        "src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java",
+        "src/main/java/com/example/woodyzbackend/security/AdminAuditFilter.java"
+      ]
+    },
+    {
+      "id": "src-main-java-com-example-woodyzbackend-service",
+      "label": "src/main/java/com/example/woodyzbackend/service",
+      "path": "src/main/java/com/example/woodyzbackend/service",
+      "files": 20,
+      "loc": 2307,
+      "fanIn": 3,
+      "fanOut": 4,
+      "instability": 0.571,
+      "entry": [
+        "src/main/java/com/example/woodyzbackend/service/UserService.java",
+        "src/main/java/com/example/woodyzbackend/service/CouponService.java",
+        "src/main/java/com/example/woodyzbackend/service/ManufacturingCatalogService.java"
+      ]
+    }
+  ],
+  "fileModules": {
+    "src/main/java/com/example/woodyzbackend/WoodyzBackendApplication.java": "src-main-java-com-example-woodyzbackend",
+    "src/main/java/com/example/woodyzbackend/config/AuthExceptionHandler.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/config/DataInitializer.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/config/OpenApiConfig.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/config/Pagination.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/config/PostgresRlsInitializer.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/config/SendGridConfig.java": "src-main-java-com-example-woodyzbackend-config",
+    "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AdminInventoryController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AdminManufacturingCatalogController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AdminManufacturingContentController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AdminManufacturingOperationsController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AdminManufacturingQuoteController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AnalyticsController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/AuthController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/ConfigController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/CouponController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/DemoPaymentController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/ManufacturingQuoteRequestController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/OrderController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/PaymentController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/ProductController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/PublicManufacturingCatalogController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/PublicManufacturingContentController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/PublicProductImageController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/ReviewController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/StaticPageController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/SupportTicketController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/UserController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/controller/UserProfileController.java": "src-main-java-com-example-woodyzbackend-controller",
+    "src/main/java/com/example/woodyzbackend/dto/AdminSearchResultDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ApiPageResponse.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceRequestDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/BillingLineDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/BillingPaymentRequestDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/BillingPreviewDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/BillingStatusDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/CouponValidationRequest.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/DemoPaymentIntentRequest.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/EstimateInvoiceConversionDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ExpenseRequestDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/InventoryItemRequestDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/JwtResponse.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/LoginRequest.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingCatalogItemDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateCreateDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateLineDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateResponseDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateStatusDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingFaqDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingInvoiceResponseDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingJobUpdateDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentAdminDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingPageContentUpdateDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteAdminUpdateDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteRequestCreateDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteResponseDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ManufacturingQuoteSubmissionResponseDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/PartyRequestDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/PartyResponseDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ProductAdminDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderLineDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderReceiptDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderRequestDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderResponseDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/PurchaseOrderStatusDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/ReviewSummaryDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/SignUpRequest.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/StockAdjustmentDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/SupportTicketCreateRequestDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/dto/UserProfileDTO.java": "src-main-java-com-example-woodyzbackend-dto",
+    "src/main/java/com/example/woodyzbackend/entity/AdminAuditEvent.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/Coupon.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/Expense.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/InventoryItem.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/ManufacturingCatalogItem.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/ManufacturingEstimate.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/ManufacturingJob.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/ManufacturingPageContent.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/ManufacturingQuoteRequest.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/Order.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/OrderStatusHistory.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/Party.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/PasswordResetToken.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/Product.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/PurchaseOrder.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/PurchaseOrderLine.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/Review.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/StockMovement.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/StripeWebhookEvent.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/SupportTicket.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/entity/User.java": "src-main-java-com-example-woodyzbackend-entity",
+    "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java": "src-main-java-com-example-woodyzbackend-exception",
+    "src/main/java/com/example/woodyzbackend/exception/GlobalExceptionHandler.java": "src-main-java-com-example-woodyzbackend-exception",
+    "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/BillingPaymentRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/CouponRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ExpenseRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/InventoryItemRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ManufacturingCatalogItemRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ManufacturingEstimateRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ManufacturingInvoiceRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ManufacturingJobRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ManufacturingPageContentRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ManufacturingQuoteRequestRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/OrderRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/OrderStatusHistoryRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/PartyRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/PasswordResetTokenRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ProductRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/PurchaseOrderLineRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/PurchaseOrderRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/ReviewRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/StockMovementRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/StripeWebhookEventRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/SupportTicketRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/repository/UserRepository.java": "src-main-java-com-example-woodyzbackend-repository",
+    "src/main/java/com/example/woodyzbackend/security/AdminAuditFilter.java": "src-main-java-com-example-woodyzbackend-security",
+    "src/main/java/com/example/woodyzbackend/security/CustomAuthEntryPoint.java": "src-main-java-com-example-woodyzbackend-security",
+    "src/main/java/com/example/woodyzbackend/security/JwtAuthenticationFilter.java": "src-main-java-com-example-woodyzbackend-security",
+    "src/main/java/com/example/woodyzbackend/security/JwtTokenProvider.java": "src-main-java-com-example-woodyzbackend-security",
+    "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java": "src-main-java-com-example-woodyzbackend-security",
+    "src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java": "src-main-java-com-example-woodyzbackend-security",
+    "src/main/java/com/example/woodyzbackend/security/RequestLoggingFilter.java": "src-main-java-com-example-woodyzbackend-security",
+    "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/BillingService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/CouponService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/DemoPaymentService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/EmailService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/InventoryOperationsService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/ManufacturingCatalogService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/ManufacturingOperationsService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/ManufacturingPageContentService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/ManufacturingQuoteRequestService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/OrderService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/PasswordResetService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/ProductImageStorageService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/ProductService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/ReviewService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/StripeService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/StripeWebhookService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/SupportTicketService.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/UserDetailsServiceImpl.java": "src-main-java-com-example-woodyzbackend-service",
+    "src/main/java/com/example/woodyzbackend/service/UserService.java": "src-main-java-com-example-woodyzbackend-service"
+  },
+  "edges": [
+    {
+      "from": "src-main-java-com-example-woodyzbackend-config",
+      "to": "src-main-java-com-example-woodyzbackend-entity",
+      "weight": 11,
+      "kinds": {
+        "eager": 0,
+        "static": 11
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 8,
+          "to": "src/main/java/com/example/woodyzbackend/entity/Product.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 9,
+          "to": "src/main/java/com/example/woodyzbackend/entity/User.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 38,
+          "to": "src/main/java/com/example/woodyzbackend/entity/Product.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 46,
+          "to": "src/main/java/com/example/woodyzbackend/entity/Product.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 54,
+          "to": "src/main/java/com/example/woodyzbackend/entity/Product.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-config",
+      "to": "src-main-java-com-example-woodyzbackend-repository",
+      "weight": 7,
+      "kinds": {
+        "eager": 0,
+        "static": 7
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 10,
+          "to": "src/main/java/com/example/woodyzbackend/repository/OrderRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 11,
+          "to": "src/main/java/com/example/woodyzbackend/repository/OrderStatusHistoryRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 12,
+          "to": "src/main/java/com/example/woodyzbackend/repository/ProductRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 30,
+          "to": "src/main/java/com/example/woodyzbackend/repository/ProductRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 31,
+          "to": "src/main/java/com/example/woodyzbackend/repository/UserRepository.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-config",
+      "to": "src-main-java-com-example-woodyzbackend-security",
+      "weight": 23,
+      "kinds": {
+        "eager": 0,
+        "static": 23
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/DataInitializer.java",
+          "line": 35,
+          "to": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+          "line": 17,
+          "to": "src/main/java/com/example/woodyzbackend/security/CustomAuthEntryPoint.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+          "line": 24,
+          "to": "src/main/java/com/example/woodyzbackend/security/JwtAuthenticationFilter.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+          "line": 25,
+          "to": "src/main/java/com/example/woodyzbackend/security/AdminAuditFilter.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+          "line": 26,
+          "to": "src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-config",
+      "to": "src-main-java-com-example-woodyzbackend-service",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/config/SecurityConfig.java",
+          "line": 165,
+          "to": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-controller",
+      "to": "src-main-java-com-example-woodyzbackend-config",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/OrderController.java",
+          "line": 21,
+          "to": "src/main/java/com/example/woodyzbackend/config/Pagination.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/ProductController.java",
+          "line": 20,
+          "to": "src/main/java/com/example/woodyzbackend/config/Pagination.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/SupportTicketController.java",
+          "line": 17,
+          "to": "src/main/java/com/example/woodyzbackend/config/Pagination.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-controller",
+      "to": "src-main-java-com-example-woodyzbackend-dto",
+      "weight": 140,
+      "kinds": {
+        "eager": 0,
+        "static": 140
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 21,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceRequestDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 22,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 23,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingPaymentRequestDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 24,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingPreviewDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 25,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingStatusDTO.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-controller",
+      "to": "src-main-java-com-example-woodyzbackend-entity",
+      "weight": 90,
+      "kinds": {
+        "eager": 0,
+        "static": 90
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 29,
+          "to": "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 30,
+          "to": "src/main/java/com/example/woodyzbackend/entity/Expense.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 93,
+          "to": "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 101,
+          "to": "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 105,
+          "to": "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-controller",
+      "to": "src-main-java-com-example-woodyzbackend-exception",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 28,
+          "to": "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 126,
+          "to": "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 127,
+          "to": "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-controller",
+      "to": "src-main-java-com-example-woodyzbackend-repository",
+      "weight": 35,
+      "kinds": {
+        "eager": 0,
+        "static": 35
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java",
+          "line": 18,
+          "to": "src/main/java/com/example/woodyzbackend/repository/ManufacturingEstimateRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java",
+          "line": 19,
+          "to": "src/main/java/com/example/woodyzbackend/repository/ManufacturingInvoiceRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java",
+          "line": 20,
+          "to": "src/main/java/com/example/woodyzbackend/repository/ManufacturingJobRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java",
+          "line": 21,
+          "to": "src/main/java/com/example/woodyzbackend/repository/ManufacturingQuoteRequestRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminSearchController.java",
+          "line": 22,
+          "to": "src/main/java/com/example/woodyzbackend/repository/OrderRepository.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-controller",
+      "to": "src-main-java-com-example-woodyzbackend-security",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AuthController.java",
+          "line": 7,
+          "to": "src/main/java/com/example/woodyzbackend/security/JwtTokenProvider.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AuthController.java",
+          "line": 47,
+          "to": "src/main/java/com/example/woodyzbackend/security/JwtTokenProvider.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-controller",
+      "to": "src-main-java-com-example-woodyzbackend-service",
+      "weight": 67,
+      "kinds": {
+        "eager": 0,
+        "static": 67
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 31,
+          "to": "src/main/java/com/example/woodyzbackend/service/BillingService.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 36,
+          "to": "src/main/java/com/example/woodyzbackend/service/BillingService.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminBillingController.java",
+          "line": 38,
+          "to": "src/main/java/com/example/woodyzbackend/service/BillingService.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminInventoryController.java",
+          "line": 35,
+          "to": "src/main/java/com/example/woodyzbackend/service/InventoryOperationsService.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/controller/AdminInventoryController.java",
+          "line": 40,
+          "to": "src/main/java/com/example/woodyzbackend/service/InventoryOperationsService.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-dto",
+      "to": "src-main-java-com-example-woodyzbackend-entity",
+      "weight": 26,
+      "kinds": {
+        "eager": 0,
+        "static": 26
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+          "line": 10,
+          "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java",
+          "line": 44,
+          "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateResponseDTO.java",
+          "line": 9,
+          "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingEstimate.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/dto/ManufacturingEstimateResponseDTO.java",
+          "line": 30,
+          "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingEstimate.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/dto/ManufacturingInvoiceResponseDTO.java",
+          "line": 8,
+          "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingInvoice.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-entity",
+      "to": "src-main-java-com-example-woodyzbackend-config",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/entity/SupportTicket.java",
+          "line": 13,
+          "to": "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/entity/SupportTicket.java",
+          "line": 28,
+          "to": "src/main/java/com/example/woodyzbackend/config/EncryptedStringConverter.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-entity",
+      "to": "src-main-java-com-example-woodyzbackend-dto",
+      "weight": 4,
+      "kinds": {
+        "eager": 0,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/entity/Order.java",
+          "line": 15,
+          "to": "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/entity/Order.java",
+          "line": 43,
+          "to": "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/entity/Order.java",
+          "line": 125,
+          "to": "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/entity/Order.java",
+          "line": 129,
+          "to": "src/main/java/com/example/woodyzbackend/dto/CheckoutItemRequest.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-repository",
+      "to": "src-main-java-com-example-woodyzbackend-entity",
+      "weight": 47,
+      "kinds": {
+        "eager": 0,
+        "static": 47
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java",
+          "line": 8,
+          "to": "src/main/java/com/example/woodyzbackend/entity/AdminAuditEvent.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java",
+          "line": 11,
+          "to": "src/main/java/com/example/woodyzbackend/entity/AdminAuditEvent.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/repository/BillingPaymentRepository.java",
+          "line": 7,
+          "to": "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/repository/BillingPaymentRepository.java",
+          "line": 9,
+          "to": "src/main/java/com/example/woodyzbackend/entity/BillingPayment.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/repository/CouponRepository.java",
+          "line": 6,
+          "to": "src/main/java/com/example/woodyzbackend/entity/Coupon.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-security",
+      "to": "src-main-java-com-example-woodyzbackend-entity",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+          "line": 21,
+          "to": "src/main/java/com/example/woodyzbackend/entity/User.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+          "line": 77,
+          "to": "src/main/java/com/example/woodyzbackend/entity/User.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-security",
+      "to": "src-main-java-com-example-woodyzbackend-repository",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+          "line": 22,
+          "to": "src/main/java/com/example/woodyzbackend/repository/UserRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+          "line": 28,
+          "to": "src/main/java/com/example/woodyzbackend/repository/UserRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java",
+          "line": 32,
+          "to": "src/main/java/com/example/woodyzbackend/repository/UserRepository.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-security",
+      "to": "src-main-java-com-example-woodyzbackend-service",
+      "weight": 1,
+      "kinds": {
+        "eager": 0,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/security/AdminAuditFilter.java",
+          "line": 16,
+          "to": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-service",
+      "to": "src-main-java-com-example-woodyzbackend-dto",
+      "weight": 107,
+      "kinds": {
+        "eager": 0,
+        "static": 107
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 18,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceRequestDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 19,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingInvoiceResponseDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 20,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingLineDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 21,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingPaymentRequestDTO.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 22,
+          "to": "src/main/java/com/example/woodyzbackend/dto/BillingPreviewDTO.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-service",
+      "to": "src-main-java-com-example-woodyzbackend-entity",
+      "weight": 188,
+      "kinds": {
+        "eager": 0,
+        "static": 188
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 11,
+          "to": "src/main/java/com/example/woodyzbackend/entity/AdminAuditEvent.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 12,
+          "to": "src/main/java/com/example/woodyzbackend/entity/User.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 36,
+          "to": "src/main/java/com/example/woodyzbackend/entity/User.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 40,
+          "to": "src/main/java/com/example/woodyzbackend/entity/AdminAuditEvent.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 26,
+          "to": "src/main/java/com/example/woodyzbackend/entity/ManufacturingEstimate.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-service",
+      "to": "src-main-java-com-example-woodyzbackend-exception",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 40,
+          "to": "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/BillingService.java",
+          "line": 385,
+          "to": "src/main/java/com/example/woodyzbackend/exception/BillingConfigurationException.java"
+        }
+      ]
+    },
+    {
+      "from": "src-main-java-com-example-woodyzbackend-service",
+      "to": "src-main-java-com-example-woodyzbackend-repository",
+      "weight": 99,
+      "kinds": {
+        "eager": 0,
+        "static": 99
+      },
+      "evidence": [
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 13,
+          "to": "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 14,
+          "to": "src/main/java/com/example/woodyzbackend/repository/UserRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 19,
+          "to": "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 20,
+          "to": "src/main/java/com/example/woodyzbackend/repository/UserRepository.java"
+        },
+        {
+          "file": "src/main/java/com/example/woodyzbackend/service/AdminAuditService.java",
+          "line": 25,
+          "to": "src/main/java/com/example/woodyzbackend/repository/AdminAuditEventRepository.java"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 1370,
+    "outside": 0,
+    "unknown": 66,
+    "opaque": 0
+  }
+}

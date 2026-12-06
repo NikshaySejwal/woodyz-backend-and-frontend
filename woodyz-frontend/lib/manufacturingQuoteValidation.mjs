@@ -15,6 +15,15 @@ export const emptyManufacturingQuote = () => ({
   message: '',
 });
 
+export function manufacturingCatalogQuoteFields(item) {
+  return {
+    productType: item.name,
+    quantity: String(item.minOrderQuantity),
+    materialPreference: item.materials?.[0] || '',
+    message: `I'm interested in ${item.name}.`,
+  };
+}
+
 export function validateManufacturingQuote(values, today = new Date().toISOString().slice(0, 10)) {
   const clean = Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value])

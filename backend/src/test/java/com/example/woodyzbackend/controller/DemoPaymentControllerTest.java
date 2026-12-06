@@ -16,6 +16,7 @@ import com.example.woodyzbackend.dto.CheckoutItemRequest;
 import com.example.woodyzbackend.dto.DemoPaymentIntentRequest;
 import com.example.woodyzbackend.entity.Product;
 import com.example.woodyzbackend.repository.ProductRepository;
+import com.example.woodyzbackend.service.CouponService;
 import com.example.woodyzbackend.service.DemoPaymentService;
 
 class DemoPaymentControllerTest {
@@ -24,7 +25,7 @@ class DemoPaymentControllerTest {
     void createsIntentFromDatabasePricesForSelectedDemoMethod() {
         ProductRepository products = mock(ProductRepository.class);
         DemoPaymentService payments = mock(DemoPaymentService.class);
-        DemoPaymentController controller = new DemoPaymentController(products, payments);
+        DemoPaymentController controller = new DemoPaymentController(products, payments, mock(CouponService.class));
         Product product = new Product();
         product.setPrice(8.25);
         when(products.findById(7L)).thenReturn(Optional.of(product));
@@ -50,7 +51,7 @@ class DemoPaymentControllerTest {
     void rejectsInvalidQuantityBeforeCreatingAnIntent() {
         ProductRepository products = mock(ProductRepository.class);
         DemoPaymentService payments = mock(DemoPaymentService.class);
-        DemoPaymentController controller = new DemoPaymentController(products, payments);
+        DemoPaymentController controller = new DemoPaymentController(products, payments, mock(CouponService.class));
         CheckoutItemRequest item = new CheckoutItemRequest();
         item.setProductId(7L);
         item.setQuantity(0);

@@ -10,8 +10,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import javax.validation.Valid;
 
+import com.example.woodyzbackend.dto.CouponValidationRequest;
 import com.example.woodyzbackend.entity.Coupon;
+import com.example.woodyzbackend.service.CouponService;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -23,9 +26,20 @@ import com.example.woodyzbackend.repository.CouponRepository;
 public class CouponController {
 
     private final CouponRepository couponRepository;
+    private final CouponService couponService;
 
-    public CouponController(CouponRepository couponRepository) {
+    public CouponController(CouponRepository couponRepository, CouponService couponService) {
         this.couponRepository = couponRepository;
+        this.couponService = couponService;
+    }
+
+    @PostMapping("/validate")
+    public ResponseEntity<?> validateCoupon(@Valid @RequestBody CouponValidationRequest request) {
+        return couponService.findValid(request.getCode())
+                .<ResponseEntity<?>>map(coupon -> ResponseEntity.ok(java.util.Map.of(
+                        "code", coupon.getCode(), "discountPercent", coupon.getDiscountPercent())))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(java.util.Map.of("error", "Coupon is invalid, inactive, or expired")));
     }
 
     @GetMapping

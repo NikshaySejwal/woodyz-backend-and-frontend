@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "74192d09-191f-4e10-8b95-1822d766ac12",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\woodyz-auth-api-flow.json",
+  "output": "C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\woodyz-auth-api-flow.html",
+  "specification": {
+    "sha256": "0be739d2db9e2c1f60d3b3fe92f82d46f08b2a26bd0282a1188e136c489d0f45",
+    "bytes": 4682
+  },
+  "artifact": {
+    "sha256": "e761115c9316ecb6b4e3e73479e93480bb1148880c6b07f205efa16cb8f7657d",
+    "bytes": 942454
+  }
+}

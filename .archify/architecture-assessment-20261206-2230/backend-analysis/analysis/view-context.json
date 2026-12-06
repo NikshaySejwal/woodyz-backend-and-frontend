@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "e8fd056e8c484512d8d102861895028a89dd1247df9fc9a79feaa9e0def2b118",
+    "findingsSha256": "27e6de65569d6550315a85924bc349ae1f2914da6eb843af470c3cd00f87f58b"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node C:\\Users\\lucky\\.agents\\skills\\archify\\bin\\archify.mjs start C:\\Users\\lucky\\Desktop\\WOODYZ\\backend --out C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\backend-analysis --locale en --language java --baseline C:\\Users\\lucky\\Desktop\\WOODYZ\\.archify\\architecture-assessment-20261206-2230\\backend-analysis\\baseline.json --quality standard",
+      "shell": "cmd.exe"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [
+      {
+        "adapter": "py",
+        "files": 3
+      }
+    ],
+    "boundaries": null
+  }
+}

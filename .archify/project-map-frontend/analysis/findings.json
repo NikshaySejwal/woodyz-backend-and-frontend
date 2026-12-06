@@ -1,0 +1,2195 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "edcb9211e0e5aa4b82df58cec3d29e9cf1369502",
+    "sourceKind": "working-tree",
+    "root": "woodyz-frontend",
+    "url": "https://github.com/NikshaySejwal/backend.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "snapshotId": "f4eaede988586a0e845148bdcff2003dda6d40ec0f4f99460d80746f11dc6063"
+  },
+  "rules": [
+    "coupling/import-cycle",
+    "coupling/cycle",
+    "coupling/hub",
+    "coupling/concentration",
+    "coupling/internal-leak",
+    "complexity/function"
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 9,
+    "info": 15,
+    "suppressed": 0
+  },
+  "analysis": {
+    "analyzer": {
+      "name": "@archify/code-analysis",
+      "version": "0.1.0-dev.1"
+    },
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "configDigest": "eca33b4012c3ae09f847e034968872b07f4d0199290c4f432e417667b12e86c1",
+    "ruleVersions": {
+      "complexity/function": 1,
+      "coupling/concentration": 1,
+      "coupling/cycle": 2,
+      "coupling/hub": 1,
+      "coupling/import-cycle": 3,
+      "coupling/internal-leak": 1
+    },
+    "tsProjects": [
+      {
+        "config": "jsconfig.json",
+        "optionsDigest": "2592dbff246e6776526ea634341fbc1a44b565d949e0455ce058476c8f2f3c98",
+        "selectionDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "files": [
+          "components/AnnouncementBar.js",
+          "components/Bestsellers.js",
+          "components/CategoryGrid.js",
+          "components/CheckoutForm.js",
+          "components/CookieConsent.js",
+          "components/Footer.js",
+          "components/Header.js",
+          "components/Hero.js",
+          "components/Layout.js",
+          "components/Newsletter.js",
+          "components/ProductReviews.js",
+          "components/Seo.js",
+          "components/SupportBubble.js",
+          "components/TrustSection.js",
+          "components/admin/AdminLayout.js",
+          "components/admin/DataTable.js",
+          "components/ui/ConfirmModal.js",
+          "components/ui/FaqAccordion.js",
+          "components/ui/FormField.js",
+          "components/ui/LoadingScreen.js",
+          "components/ui/OrderSummary.js",
+          "components/ui/PaginationControls.js",
+          "components/ui/PasswordInput.js",
+          "components/ui/StarRating.js",
+          "context/AuthContext.js",
+          "context/CartContext.js",
+          "dom_scroll_audit.js",
+          "frontend_test_suite.js",
+          "hooks/useAuthGuard.js",
+          "lib/api.js",
+          "lib/catalog.js",
+          "lib/coupons.mjs",
+          "lib/currency.js",
+          "lib/manufacturingQuoteValidation.mjs",
+          "lib/redis.ts",
+          "next.config.mjs",
+          "pages/404.js",
+          "pages/_app.js",
+          "pages/_document.js",
+          "pages/admin/[section].js",
+          "pages/admin/analytics.js",
+          "pages/admin/billing.js",
+          "pages/admin/billing/print/[id].js",
+          "pages/admin/config.js",
+          "pages/admin/coupons.js",
+          "pages/admin/index.js",
+          "pages/admin/inventory.js",
+          "pages/admin/invoices/[id].js",
+          "pages/admin/manufacturing-quotes.js",
+          "pages/admin/manufacturing.js",
+          "pages/admin/overview.js",
+          "pages/admin/support.js",
+          "pages/admin/users.js",
+          "pages/ai.js",
+          "pages/api/hello.js",
+          "pages/auth/forgot-password.js",
+          "pages/auth/login.js",
+          "pages/auth/register.js",
+          "pages/auth/reset-password.js",
+          "pages/cart.js",
+          "pages/checkout.js",
+          "pages/index.js",
+          "pages/llms.txt.js",
+          "pages/manufacturing/index.js",
+          "pages/orders.js",
+          "pages/privacy-policy.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/profile.js",
+          "pages/robots.txt.js",
+          "pages/sitemap.js",
+          "pages/sitemap.xml.js",
+          "pages/terms-and-conditions.js",
+          "pages/track/[id].js",
+          "pages/welcome.js",
+          "postcss.config.js",
+          "run_full_audit.js",
+          "run_qa_tests.js",
+          "tailwind.config.js",
+          "tests/api.pact.test.mjs",
+          "tests/cart-accessibility.e2e.test.mjs",
+          "tests/cart-e2e-support.mjs",
+          "tests/cart-failure.e2e.test.mjs",
+          "tests/cart-flow.e2e.test.mjs",
+          "tests/coupons.test.mjs",
+          "tests/demo-checkout.e2e.test.mjs",
+          "tests/demo-e2e-support.mjs",
+          "tests/manufacturingQuoteValidation.test.mjs",
+          "tests/mobile-product-layout.e2e.test.mjs",
+          "utils/gtag.js",
+          "utils/sentry.js",
+          "utils/utm.js"
+        ],
+        "members": [
+          "components/AnnouncementBar.js",
+          "components/Bestsellers.js",
+          "components/CategoryGrid.js",
+          "components/CheckoutForm.js",
+          "components/CookieConsent.js",
+          "components/Footer.js",
+          "components/Header.js",
+          "components/Hero.js",
+          "components/Layout.js",
+          "components/Newsletter.js",
+          "components/ProductReviews.js",
+          "components/Seo.js",
+          "components/SupportBubble.js",
+          "components/TrustSection.js",
+          "components/admin/AdminLayout.js",
+          "components/admin/DataTable.js",
+          "components/ui/ConfirmModal.js",
+          "components/ui/FaqAccordion.js",
+          "components/ui/FormField.js",
+          "components/ui/LoadingScreen.js",
+          "components/ui/OrderSummary.js",
+          "components/ui/PaginationControls.js",
+          "components/ui/PasswordInput.js",
+          "components/ui/StarRating.js",
+          "context/AuthContext.js",
+          "context/CartContext.js",
+          "dom_scroll_audit.js",
+          "frontend_test_suite.js",
+          "hooks/useAuthGuard.js",
+          "lib/api.js",
+          "lib/catalog.js",
+          "lib/coupons.mjs",
+          "lib/currency.js",
+          "lib/manufacturingQuoteValidation.mjs",
+          "lib/redis.ts",
+          "next.config.mjs",
+          "pages/404.js",
+          "pages/_app.js",
+          "pages/_document.js",
+          "pages/admin/[section].js",
+          "pages/admin/analytics.js",
+          "pages/admin/billing.js",
+          "pages/admin/billing/print/[id].js",
+          "pages/admin/config.js",
+          "pages/admin/coupons.js",
+          "pages/admin/index.js",
+          "pages/admin/inventory.js",
+          "pages/admin/invoices/[id].js",
+          "pages/admin/manufacturing-quotes.js",
+          "pages/admin/manufacturing.js",
+          "pages/admin/overview.js",
+          "pages/admin/support.js",
+          "pages/admin/users.js",
+          "pages/ai.js",
+          "pages/api/hello.js",
+          "pages/auth/forgot-password.js",
+          "pages/auth/login.js",
+          "pages/auth/register.js",
+          "pages/auth/reset-password.js",
+          "pages/cart.js",
+          "pages/checkout.js",
+          "pages/index.js",
+          "pages/llms.txt.js",
+          "pages/manufacturing/index.js",
+          "pages/orders.js",
+          "pages/privacy-policy.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/profile.js",
+          "pages/robots.txt.js",
+          "pages/sitemap.js",
+          "pages/sitemap.xml.js",
+          "pages/terms-and-conditions.js",
+          "pages/track/[id].js",
+          "pages/welcome.js",
+          "postcss.config.js",
+          "run_full_audit.js",
+          "run_qa_tests.js",
+          "tailwind.config.js",
+          "tests/api.pact.test.mjs",
+          "tests/cart-accessibility.e2e.test.mjs",
+          "tests/cart-e2e-support.mjs",
+          "tests/cart-failure.e2e.test.mjs",
+          "tests/cart-flow.e2e.test.mjs",
+          "tests/coupons.test.mjs",
+          "tests/demo-checkout.e2e.test.mjs",
+          "tests/demo-e2e-support.mjs",
+          "tests/manufacturingQuoteValidation.test.mjs",
+          "tests/mobile-product-layout.e2e.test.mjs",
+          "utils/gtag.js",
+          "utils/sentry.js",
+          "utils/utm.js"
+        ],
+        "sdkIndex": 0,
+        "sdkVersion": "5.9.3"
+      }
+    ],
+    "tsSdks": [
+      {
+        "version": "5.9.3",
+        "source": "bundled",
+        "status": "fallback",
+        "packagePath": null
+      }
+    ],
+    "coverage": {
+      "files": 82,
+      "excludedRoles": [
+        "generated",
+        "test"
+      ],
+      "parseErrors": []
+    }
+  },
+  "diagnostics": [
+    {
+      "id": "COMP-de0753be6ba5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "CheckoutForm in components/CheckoutForm.js has cyclomatic complexity 17 (97 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "components/CheckoutForm.js",
+        "function": "CheckoutForm",
+        "line": 6,
+        "endLine": 102
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 1,
+        "deepestLine": 21,
+        "length": 97
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "components/CheckoutForm.js"
+        ],
+        "lines": [
+          6,
+          102
+        ],
+        "sha256": "e897407d48625a243441d5c8dfdc773504644fe8200292809198850e8fc37409"
+      }
+    },
+    {
+      "id": "COMP-fe960ae5c147",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Header in components/Header.js has cyclomatic complexity 22 (398 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "components/Header.js",
+        "function": "Header",
+        "line": 9,
+        "endLine": 406
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 22,
+        "nesting": 1,
+        "deepestLine": 31,
+        "length": 398
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "components/Header.js"
+        ],
+        "lines": [
+          9,
+          406
+        ],
+        "sha256": "36672eef0c4ca6e626c92b736fce3a1abb45bafd38457d80d3d66843c8b7ea6f"
+      }
+    },
+    {
+      "id": "COMP-2355440e50a5",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AdminLayout in components/admin/AdminLayout.js has cyclomatic complexity 37 (152 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "components/admin/AdminLayout.js",
+        "function": "AdminLayout",
+        "line": 31,
+        "endLine": 182
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 37,
+        "nesting": 1,
+        "deepestLine": 74,
+        "length": 152
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "components/admin/AdminLayout.js"
+        ],
+        "lines": [
+          31,
+          182
+        ],
+        "sha256": "0d611fca5f5595233807da2aa49148f1da7bd068683b5673a0fd3f45a805497b"
+      }
+    },
+    {
+      "id": "COMP-4ab7b618f1db",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "DataTable in components/admin/DataTable.js has cyclomatic complexity 35 (129 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "components/admin/DataTable.js",
+        "function": "DataTable",
+        "line": 3,
+        "endLine": 131
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 35,
+        "nesting": 1,
+        "deepestLine": 34,
+        "length": 129
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "components/admin/DataTable.js"
+        ],
+        "lines": [
+          3,
+          131
+        ],
+        "sha256": "4fc64c30dbc84b6fb28bb37bbed0578744ec68fb62c9ad240543640e790c462c"
+      }
+    },
+    {
+      "id": "COMP-26d1aa15a155",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "useAuthGuard in hooks/useAuthGuard.js has cyclomatic complexity 17 (52 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "hooks/useAuthGuard.js",
+        "function": "useAuthGuard",
+        "line": 26,
+        "endLine": 77
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 17,
+        "nesting": 2,
+        "deepestLine": 44,
+        "length": 52
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "hooks/useAuthGuard.js"
+        ],
+        "lines": [
+          26,
+          77
+        ],
+        "sha256": "00e38f0783f88fbc03fc141ecacff7400fafd262cf1541910bff0f5f364ba3dc"
+      }
+    },
+    {
+      "id": "COMP-0e1921e4542b",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "validateManufacturingQuote in lib/manufacturingQuoteValidation.mjs has cyclomatic complexity 26 (37 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "lib/manufacturingQuoteValidation.mjs",
+        "function": "validateManufacturingQuote",
+        "line": 27,
+        "endLine": 63
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 26,
+        "nesting": 1,
+        "deepestLine": 33,
+        "length": 37
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "lib/manufacturingQuoteValidation.mjs"
+        ],
+        "lines": [
+          27,
+          63
+        ],
+        "sha256": "09814e522c1f242aa1ba44a163284793d88db49d43b36ed1d785128d7ec0cc6c"
+      }
+    },
+    {
+      "id": "COMP-759276674d70",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AdminBilling in pages/admin/billing.js has cyclomatic complexity 64 (284 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/admin/billing.js",
+        "function": "AdminBilling",
+        "line": 32,
+        "endLine": 315
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 64,
+        "nesting": 1,
+        "deepestLine": 64,
+        "length": 284
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/admin/billing.js"
+        ],
+        "lines": [
+          32,
+          315
+        ],
+        "sha256": "7df1ac2e4eb94e872ec6298db91fcd4ea02391332661adf600053d341aff2fb6"
+      }
+    },
+    {
+      "id": "COMP-77b2c7075cea",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "BillingInvoicePrintPage in pages/admin/billing/print/[id].js has cyclomatic complexity 36 (45 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/admin/billing/print/[id].js",
+        "function": "BillingInvoicePrintPage",
+        "line": 10,
+        "endLine": 54
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 36,
+        "nesting": 1,
+        "deepestLine": 17,
+        "length": 45
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/admin/billing/print/[id].js"
+        ],
+        "lines": [
+          10,
+          54
+        ],
+        "sha256": "3f5c3bc906e9e6ea265cf71b21f65b821015e1378000cd0bcc6c592a778f46df"
+      }
+    },
+    {
+      "id": "COMP-aa900fe3835d",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "AdminDashboard in pages/admin/index.js has cyclomatic complexity 15 (305 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/admin/index.js",
+        "function": "AdminDashboard",
+        "line": 21,
+        "endLine": 325
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 15,
+        "nesting": 1,
+        "deepestLine": 37,
+        "length": 305
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/admin/index.js"
+        ],
+        "lines": [
+          21,
+          325
+        ],
+        "sha256": "374f7a7be1ed267dac98e5b82de1ae06eede94907ba411ddf0f707c9ac251996"
+      }
+    },
+    {
+      "id": "COMP-c994aaf562cc",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AdminInventory in pages/admin/inventory.js has cyclomatic complexity 47 (248 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/admin/inventory.js",
+        "function": "AdminInventory",
+        "line": 28,
+        "endLine": 275
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 47,
+        "nesting": 1,
+        "deepestLine": 56,
+        "length": 248
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/admin/inventory.js"
+        ],
+        "lines": [
+          28,
+          275
+        ],
+        "sha256": "8ebf71e2ce6a8ca35671f4ccd15465d8388a859a7e62dcb6d46c0ab60231e25b"
+      }
+    },
+    {
+      "id": "COMP-a104bf3d4451",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "AdminManufacturingQuotes in pages/admin/manufacturing-quotes.js has cyclomatic complexity 16 (91 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/admin/manufacturing-quotes.js",
+        "function": "AdminManufacturingQuotes",
+        "line": 13,
+        "endLine": 103
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 22,
+        "length": 91
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/admin/manufacturing-quotes.js"
+        ],
+        "lines": [
+          13,
+          103
+        ],
+        "sha256": "90e6df9b72668c7101d63b0a764675e065f362949a6111fb2068d812920acb2f"
+      }
+    },
+    {
+      "id": "COMP-89c62ece22f8",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "AdminManufacturing in pages/admin/manufacturing.js has cyclomatic complexity 72 (372 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/admin/manufacturing.js",
+        "function": "AdminManufacturing",
+        "line": 51,
+        "endLine": 422
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 72,
+        "nesting": 1,
+        "deepestLine": 83,
+        "length": 372
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/admin/manufacturing.js"
+        ],
+        "lines": [
+          51,
+          422
+        ],
+        "sha256": "c9bcb93f0d40cbe6d17a0ec039552111acd3dce6d4de11ced1bd953b1dfe394f"
+      }
+    },
+    {
+      "id": "COMP-1d5cbd5689bb",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "AdminOverview in pages/admin/overview.js has cyclomatic complexity 19 (76 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/admin/overview.js",
+        "function": "AdminOverview",
+        "line": 18,
+        "endLine": 93
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 19,
+        "nesting": 1,
+        "deepestLine": 29,
+        "length": 76
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/admin/overview.js"
+        ],
+        "lines": [
+          18,
+          93
+        ],
+        "sha256": "efb95b668b1e078c80131976cf4e2b15dcc07dbe507ff0a7d7352cc9827136d7"
+      }
+    },
+    {
+      "id": "COMP-bdcd8a4c977f",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "Cart in pages/cart.js has cyclomatic complexity 16 (178 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/cart.js",
+        "function": "Cart",
+        "line": 12,
+        "endLine": 189
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 40,
+        "length": 178
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/cart.js"
+        ],
+        "lines": [
+          12,
+          189
+        ],
+        "sha256": "c7f9a05da4e938245afd36c830a75212cc59277e0067a4efa7a6f1f8bc87d65f"
+      }
+    },
+    {
+      "id": "COMP-f3e48fd348f8",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "Checkout in pages/checkout.js has cyclomatic complexity 54 (383 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/checkout.js",
+        "function": "Checkout",
+        "line": 32,
+        "endLine": 414
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 54,
+        "nesting": 2,
+        "deepestLine": 63,
+        "length": 383
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/checkout.js"
+        ],
+        "lines": [
+          32,
+          414
+        ],
+        "sha256": "163f39760c3bf3a7138b8ef0fd80b2406a63b66cd49ed4554bd96366eafe0d3f"
+      }
+    },
+    {
+      "id": "COMP-1faa22416a53",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "ManufacturingPage in pages/manufacturing/index.js has cyclomatic complexity 24 (275 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/manufacturing/index.js",
+        "function": "ManufacturingPage",
+        "line": 36,
+        "endLine": 310
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 24,
+        "nesting": 0,
+        "deepestLine": 36,
+        "length": 275
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/manufacturing/index.js"
+        ],
+        "lines": [
+          36,
+          310
+        ],
+        "sha256": "c2719cf71e3dd5895befcdf3c50a77fdb4fa7c49eb8e19f510498313c90b979c"
+      }
+    },
+    {
+      "id": "COMP-6ed24cb62f07",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "MyOrders in pages/orders.js has cyclomatic complexity 16 (141 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/orders.js",
+        "function": "MyOrders",
+        "line": 11,
+        "endLine": 151
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 16,
+        "nesting": 1,
+        "deepestLine": 22,
+        "length": 141
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/orders.js"
+        ],
+        "lines": [
+          11,
+          151
+        ],
+        "sha256": "43afd38a9fdd3fe5753395e938d1517a623c400971334a111cb05f7266574b52"
+      }
+    },
+    {
+      "id": "COMP-480918fccce0",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "warning",
+      "confidence": 1,
+      "message": "UserProfile in pages/profile.js has cyclomatic complexity 27 (276 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "pages/profile.js",
+        "function": "UserProfile",
+        "line": 9,
+        "endLine": 284
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 25,
+          "nesting": 6
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 27,
+        "nesting": 1,
+        "deepestLine": 23,
+        "length": 276
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/profile.js"
+        ],
+        "lines": [
+          9,
+          284
+        ],
+        "sha256": "20d700b5ecd386b86a954ffe82d6dfb7daee2cb3a4286fa9ca41b5f8fad17376"
+      }
+    },
+    {
+      "id": "COMP-973720b2bcec",
+      "code": "complexity/function",
+      "dimension": "complexity",
+      "severity": "info",
+      "confidence": 1,
+      "message": "runFullQA in run_qa_tests.js has cyclomatic complexity 23 (279 lines). More independent paths make it harder to read and to test fully; this is a maintenance signal, not a defect.",
+      "subject": {
+        "file": "run_qa_tests.js",
+        "function": "runFullQA",
+        "line": 17,
+        "endLine": 295
+      },
+      "evidence": {
+        "threshold": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "thresholds": {
+          "info": {
+            "complexity": 15,
+            "nesting": 5
+          },
+          "warning": {
+            "complexity": 25,
+            "nesting": 6
+          }
+        },
+        "complexity": 23,
+        "nesting": 3,
+        "deepestLine": 229,
+        "length": 279
+      },
+      "supportedFixes": [
+        "start at the deepest nested block: extract it into a named helper with its own tests",
+        "replace long if/elif chains on one value with a lookup table or dispatch",
+        "return early for edge cases so the main path is not nested",
+        "if the branching is inherent, raise the threshold in the analysis config rather than splitting artificially"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "run_qa_tests.js"
+        ],
+        "lines": [
+          17,
+          295
+        ],
+        "sha256": "00adc728c823b815ca0aa62cfd454c3e95f383c2612ab7efff583763914f9c17"
+      }
+    },
+    {
+      "id": "COUP-828291a61766",
+      "code": "coupling/concentration",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "lib: 11 of the other 20 modules depend on it directly or through other modules (55%). It depends on no other module, the usual shape of a shared kernel: keep it small and stable.",
+      "subject": {
+        "module": "lib"
+      },
+      "evidence": {
+        "reasons": [
+          "reach"
+        ],
+        "reach": {
+          "dependents": 11,
+          "direct": 10,
+          "dependencies": 0,
+          "modules": 20,
+          "share": 0.55,
+          "sample": [
+            "components",
+            "components-admin",
+            "components-ui",
+            "context",
+            "hooks",
+            "pages",
+            "pages-admin",
+            "pages-auth",
+            "pages-manufacturing",
+            "pages-products",
+            "pages-track"
+          ]
+        },
+        "threshold": {
+          "reachShare": 0.5,
+          "sizeShare": 0.4,
+          "minModules": 6
+        }
+      },
+      "supportedFixes": [
+        "keep what dependents use small and stable: every change to it has to be checked against all of them",
+        "check whether most dependents need everything in it; a part only one or two modules use can live next to them",
+        "if this concentration is intended (a shared kernel, one cohesive responsibility), accept the finding with that reason"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "lib/api.js",
+          "lib/catalog.js",
+          "lib/coupons.mjs",
+          "lib/currency.js",
+          "lib/manufacturingQuoteValidation.mjs",
+          "lib/redis.ts"
+        ],
+        "sha256": "74c3d4b7d98081a443946a40e03ccd45d9dec72cff9b77ca333636fef2c3e512"
+      }
+    },
+    {
+      "id": "COUP-c584462b8765",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "components has no entry file: 3 modules import 10 of its 14 files directly (20 imports).",
+      "subject": {
+        "module": "components"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "components/Bestsellers.js",
+          "components/CategoryGrid.js",
+          "components/CheckoutForm.js",
+          "components/CookieConsent.js",
+          "components/Hero.js",
+          "components/Layout.js",
+          "components/Newsletter.js",
+          "components/ProductReviews.js",
+          "components/Seo.js",
+          "components/TrustSection.js"
+        ],
+        "moduleFiles": 14,
+        "consumers": [
+          "pages",
+          "pages-manufacturing",
+          "pages-products"
+        ],
+        "viaEntry": 0,
+        "totalImports": 20,
+        "files": [
+          "pages/_app.js",
+          "pages/ai.js",
+          "pages/checkout.js",
+          "pages/index.js",
+          "pages/llms.txt.js",
+          "pages/manufacturing/index.js",
+          "pages/privacy-policy.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/robots.txt.js",
+          "pages/sitemap.js",
+          "pages/sitemap.xml.js",
+          "pages/terms-and-conditions.js"
+        ],
+        "imports": [
+          {
+            "file": "pages/_app.js",
+            "line": 2,
+            "to": "components/Layout.js"
+          },
+          {
+            "file": "pages/_app.js",
+            "line": 5,
+            "to": "components/CookieConsent.js"
+          },
+          {
+            "file": "pages/ai.js",
+            "line": 3,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 9,
+            "to": "components/CheckoutForm.js"
+          },
+          {
+            "file": "pages/index.js",
+            "line": 1,
+            "to": "components/Hero.js"
+          },
+          {
+            "file": "pages/index.js",
+            "line": 2,
+            "to": "components/CategoryGrid.js"
+          },
+          {
+            "file": "pages/index.js",
+            "line": 3,
+            "to": "components/Bestsellers.js"
+          },
+          {
+            "file": "pages/index.js",
+            "line": 4,
+            "to": "components/TrustSection.js"
+          },
+          {
+            "file": "pages/index.js",
+            "line": 5,
+            "to": "components/Newsletter.js"
+          },
+          {
+            "file": "pages/index.js",
+            "line": 6,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/llms.txt.js",
+            "line": 1,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/manufacturing/index.js",
+            "line": 3,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/privacy-policy.js",
+            "line": 3,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/products.js",
+            "line": 6,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/products/[id].js",
+            "line": 7,
+            "to": "components/ProductReviews.js"
+          },
+          {
+            "file": "pages/products/[id].js",
+            "line": 10,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/robots.txt.js",
+            "line": 1,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/sitemap.js",
+            "line": 3,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/sitemap.xml.js",
+            "line": 1,
+            "to": "components/Seo.js"
+          },
+          {
+            "file": "pages/terms-and-conditions.js",
+            "line": 3,
+            "to": "components/Seo.js"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to components that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "components/Bestsellers.js",
+          "components/CategoryGrid.js",
+          "components/CheckoutForm.js",
+          "components/CookieConsent.js",
+          "components/Hero.js",
+          "components/Layout.js",
+          "components/Newsletter.js",
+          "components/ProductReviews.js",
+          "components/Seo.js",
+          "components/TrustSection.js",
+          "pages/_app.js",
+          "pages/ai.js",
+          "pages/checkout.js",
+          "pages/index.js",
+          "pages/llms.txt.js",
+          "pages/manufacturing/index.js",
+          "pages/privacy-policy.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/robots.txt.js",
+          "pages/sitemap.js",
+          "pages/sitemap.xml.js",
+          "pages/terms-and-conditions.js"
+        ],
+        "sha256": "8ccc6fd8c2e4ecbdef8d240b3d01536119e17aa536c39d6d6c372a915657511b"
+      }
+    },
+    {
+      "id": "COUP-018716cc93f5",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "components/ui has no entry file: 8 modules import 8 of its 8 files directly (30 imports).",
+      "subject": {
+        "module": "components-ui"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "components/ui/ConfirmModal.js",
+          "components/ui/FaqAccordion.js",
+          "components/ui/FormField.js",
+          "components/ui/LoadingScreen.js",
+          "components/ui/OrderSummary.js",
+          "components/ui/PaginationControls.js",
+          "components/ui/PasswordInput.js",
+          "components/ui/StarRating.js"
+        ],
+        "moduleFiles": 8,
+        "consumers": [
+          "components",
+          "components-admin",
+          "hooks",
+          "pages",
+          "pages-admin",
+          "pages-auth",
+          "pages-products",
+          "pages-track"
+        ],
+        "viaEntry": 0,
+        "totalImports": 30,
+        "files": [
+          "components/ProductReviews.js",
+          "components/SupportBubble.js",
+          "components/admin/AdminLayout.js",
+          "hooks/useAuthGuard.js",
+          "pages/admin/analytics.js",
+          "pages/admin/config.js",
+          "pages/admin/coupons.js",
+          "pages/admin/manufacturing-quotes.js",
+          "pages/admin/support.js",
+          "pages/admin/users.js",
+          "pages/auth/forgot-password.js",
+          "pages/auth/login.js",
+          "pages/auth/register.js",
+          "pages/auth/reset-password.js",
+          "pages/cart.js",
+          "pages/checkout.js",
+          "pages/orders.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/profile.js",
+          "pages/track/[id].js"
+        ],
+        "imports": [
+          {
+            "file": "components/ProductReviews.js",
+            "line": 4,
+            "to": "components/ui/StarRating.js"
+          },
+          {
+            "file": "components/SupportBubble.js",
+            "line": 3,
+            "to": "components/ui/FormField.js"
+          },
+          {
+            "file": "components/admin/AdminLayout.js",
+            "line": 6,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "hooks/useAuthGuard.js",
+            "line": 4,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/admin/analytics.js",
+            "line": 4,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/admin/config.js",
+            "line": 4,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/admin/coupons.js",
+            "line": 4,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/admin/manufacturing-quotes.js",
+            "line": 4,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/admin/support.js",
+            "line": 4,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/admin/support.js",
+            "line": 7,
+            "to": "components/ui/PaginationControls.js"
+          },
+          {
+            "file": "pages/admin/users.js",
+            "line": 4,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/auth/forgot-password.js",
+            "line": 3,
+            "to": "components/ui/FormField.js"
+          },
+          {
+            "file": "pages/auth/login.js",
+            "line": 6,
+            "to": "components/ui/FormField.js"
+          },
+          {
+            "file": "pages/auth/login.js",
+            "line": 7,
+            "to": "components/ui/PasswordInput.js"
+          },
+          {
+            "file": "pages/auth/register.js",
+            "line": 6,
+            "to": "components/ui/FormField.js"
+          },
+          {
+            "file": "pages/auth/register.js",
+            "line": 7,
+            "to": "components/ui/PasswordInput.js"
+          },
+          {
+            "file": "pages/auth/reset-password.js",
+            "line": 4,
+            "to": "components/ui/PasswordInput.js"
+          },
+          {
+            "file": "pages/cart.js",
+            "line": 6,
+            "to": "components/ui/OrderSummary.js"
+          },
+          {
+            "file": "pages/cart.js",
+            "line": 7,
+            "to": "components/ui/ConfirmModal.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 10,
+            "to": "components/ui/OrderSummary.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 11,
+            "to": "components/ui/FormField.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 12,
+            "to": "components/ui/FaqAccordion.js"
+          },
+          {
+            "file": "pages/orders.js",
+            "line": 5,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/orders.js",
+            "line": 6,
+            "to": "components/ui/ConfirmModal.js"
+          },
+          {
+            "file": "pages/orders.js",
+            "line": 9,
+            "to": "components/ui/PaginationControls.js"
+          },
+          {
+            "file": "pages/products.js",
+            "line": 10,
+            "to": "components/ui/PaginationControls.js"
+          },
+          {
+            "file": "pages/products/[id].js",
+            "line": 8,
+            "to": "components/ui/FaqAccordion.js"
+          },
+          {
+            "file": "pages/profile.js",
+            "line": 5,
+            "to": "components/ui/LoadingScreen.js"
+          },
+          {
+            "file": "pages/profile.js",
+            "line": 7,
+            "to": "components/ui/PaginationControls.js"
+          },
+          {
+            "file": "pages/track/[id].js",
+            "line": 6,
+            "to": "components/ui/LoadingScreen.js"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to components/ui that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "components/ProductReviews.js",
+          "components/SupportBubble.js",
+          "components/admin/AdminLayout.js",
+          "components/ui/ConfirmModal.js",
+          "components/ui/FaqAccordion.js",
+          "components/ui/FormField.js",
+          "components/ui/LoadingScreen.js",
+          "components/ui/OrderSummary.js",
+          "components/ui/PaginationControls.js",
+          "components/ui/PasswordInput.js",
+          "components/ui/StarRating.js",
+          "hooks/useAuthGuard.js",
+          "pages/admin/analytics.js",
+          "pages/admin/config.js",
+          "pages/admin/coupons.js",
+          "pages/admin/manufacturing-quotes.js",
+          "pages/admin/support.js",
+          "pages/admin/users.js",
+          "pages/auth/forgot-password.js",
+          "pages/auth/login.js",
+          "pages/auth/register.js",
+          "pages/auth/reset-password.js",
+          "pages/cart.js",
+          "pages/checkout.js",
+          "pages/orders.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/profile.js",
+          "pages/track/[id].js"
+        ],
+        "sha256": "a5904c09d3a2d416b031eca4d9ab899b50090bbe1f87133fcf6f11bc5a6efc3f"
+      }
+    },
+    {
+      "id": "COUP-1de7184340e2",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "lib has no entry file: 10 modules import 5 of its 6 files directly (57 imports).",
+      "subject": {
+        "module": "lib"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "lib/api.js",
+          "lib/catalog.js",
+          "lib/coupons.mjs",
+          "lib/currency.js",
+          "lib/manufacturingQuoteValidation.mjs"
+        ],
+        "moduleFiles": 6,
+        "consumers": [
+          "components",
+          "components-admin",
+          "components-ui",
+          "context",
+          "hooks",
+          "pages",
+          "pages-admin",
+          "pages-manufacturing",
+          "pages-products",
+          "pages-track"
+        ],
+        "viaEntry": 0,
+        "totalImports": 57,
+        "files": [
+          "components/Bestsellers.js",
+          "components/CheckoutForm.js",
+          "components/Header.js",
+          "components/ProductReviews.js",
+          "components/SupportBubble.js",
+          "components/admin/AdminLayout.js",
+          "components/ui/OrderSummary.js",
+          "context/AuthContext.js",
+          "hooks/useAuthGuard.js",
+          "pages/admin/analytics.js",
+          "pages/admin/billing.js",
+          "pages/admin/billing/print/[id].js",
+          "pages/admin/config.js",
+          "pages/admin/coupons.js",
+          "pages/admin/index.js",
+          "pages/admin/inventory.js",
+          "pages/admin/invoices/[id].js",
+          "pages/admin/manufacturing-quotes.js",
+          "pages/admin/manufacturing.js",
+          "pages/admin/overview.js",
+          "pages/admin/support.js",
+          "pages/admin/users.js",
+          "pages/cart.js",
+          "pages/checkout.js",
+          "pages/index.js",
+          "pages/manufacturing/index.js",
+          "pages/orders.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/profile.js",
+          "pages/sitemap.js",
+          "pages/sitemap.xml.js",
+          "pages/track/[id].js"
+        ],
+        "imports": [
+          {
+            "file": "components/Bestsellers.js",
+            "line": 3,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "components/Bestsellers.js",
+            "line": 4,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "components/CheckoutForm.js",
+            "line": 4,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "components/Header.js",
+            "line": 6,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "components/Header.js",
+            "line": 7,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "components/ProductReviews.js",
+            "line": 2,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "components/SupportBubble.js",
+            "line": 2,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "components/admin/AdminLayout.js",
+            "line": 7,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "components/ui/OrderSummary.js",
+            "line": 1,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "context/AuthContext.js",
+            "line": 3,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "hooks/useAuthGuard.js",
+            "line": 5,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/analytics.js",
+            "line": 5,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/analytics.js",
+            "line": 7,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/billing.js",
+            "line": 7,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/billing.js",
+            "line": 8,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/billing/print/[id].js",
+            "line": 7,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/billing/print/[id].js",
+            "line": 8,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/config.js",
+            "line": 5,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/coupons.js",
+            "line": 5,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/index.js",
+            "line": 5,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/index.js",
+            "line": 6,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/index.js",
+            "line": 8,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/inventory.js",
+            "line": 6,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/inventory.js",
+            "line": 7,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/invoices/[id].js",
+            "line": 7,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/invoices/[id].js",
+            "line": 8,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/manufacturing-quotes.js",
+            "line": 6,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/manufacturing.js",
+            "line": 6,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/manufacturing.js",
+            "line": 8,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/overview.js",
+            "line": 6,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/overview.js",
+            "line": 7,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/admin/support.js",
+            "line": 5,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/admin/users.js",
+            "line": 5,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/cart.js",
+            "line": 8,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/cart.js",
+            "line": 9,
+            "to": "lib/coupons.mjs"
+          },
+          {
+            "file": "pages/cart.js",
+            "line": 10,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 14,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 15,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 16,
+            "to": "lib/coupons.mjs"
+          },
+          {
+            "file": "pages/index.js",
+            "line": 8,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/manufacturing/index.js",
+            "line": 4,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/manufacturing/index.js",
+            "line": 5,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/manufacturing/index.js",
+            "line": 7,
+            "to": "lib/manufacturingQuoteValidation.mjs"
+          },
+          {
+            "file": "pages/orders.js",
+            "line": 7,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/orders.js",
+            "line": 8,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/products.js",
+            "line": 8,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/products.js",
+            "line": 9,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/products/[id].js",
+            "line": 9,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/products/[id].js",
+            "line": 11,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/products/[id].js",
+            "line": 12,
+            "to": "lib/currency.js"
+          },
+          {
+            "file": "pages/profile.js",
+            "line": 6,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/sitemap.js",
+            "line": 4,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/sitemap.js",
+            "line": 5,
+            "to": "lib/catalog.js"
+          },
+          {
+            "file": "pages/sitemap.xml.js",
+            "line": 2,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/sitemap.xml.js",
+            "line": 3,
+            "to": "lib/catalog.js"
+          },
+          {
+            "file": "pages/track/[id].js",
+            "line": 7,
+            "to": "lib/api.js"
+          },
+          {
+            "file": "pages/track/[id].js",
+            "line": 8,
+            "to": "lib/currency.js"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to lib that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "components/Bestsellers.js",
+          "components/CheckoutForm.js",
+          "components/Header.js",
+          "components/ProductReviews.js",
+          "components/SupportBubble.js",
+          "components/admin/AdminLayout.js",
+          "components/ui/OrderSummary.js",
+          "context/AuthContext.js",
+          "hooks/useAuthGuard.js",
+          "lib/api.js",
+          "lib/catalog.js",
+          "lib/coupons.mjs",
+          "lib/currency.js",
+          "lib/manufacturingQuoteValidation.mjs",
+          "pages/admin/analytics.js",
+          "pages/admin/billing.js",
+          "pages/admin/billing/print/[id].js",
+          "pages/admin/config.js",
+          "pages/admin/coupons.js",
+          "pages/admin/index.js",
+          "pages/admin/inventory.js",
+          "pages/admin/invoices/[id].js",
+          "pages/admin/manufacturing-quotes.js",
+          "pages/admin/manufacturing.js",
+          "pages/admin/overview.js",
+          "pages/admin/support.js",
+          "pages/admin/users.js",
+          "pages/cart.js",
+          "pages/checkout.js",
+          "pages/index.js",
+          "pages/manufacturing/index.js",
+          "pages/orders.js",
+          "pages/products.js",
+          "pages/products/[id].js",
+          "pages/profile.js",
+          "pages/sitemap.js",
+          "pages/sitemap.xml.js",
+          "pages/track/[id].js"
+        ],
+        "sha256": "ed5d25197431a0477974a80cc5712aa6415c3bcadeb6c751dd16a7a48eb4ba51"
+      }
+    },
+    {
+      "id": "COUP-b81952731c91",
+      "code": "coupling/internal-leak",
+      "dimension": "coupling",
+      "severity": "info",
+      "confidence": 1,
+      "message": "utils has no entry file: 2 modules import 3 of its 3 files directly (5 imports).",
+      "subject": {
+        "module": "utils"
+      },
+      "evidence": {
+        "entries": [],
+        "entrySource": "none",
+        "internalFiles": [
+          "utils/gtag.js",
+          "utils/sentry.js",
+          "utils/utm.js"
+        ],
+        "moduleFiles": 3,
+        "consumers": [
+          "pages",
+          "pages-manufacturing"
+        ],
+        "viaEntry": 0,
+        "totalImports": 5,
+        "files": [
+          "pages/_app.js",
+          "pages/checkout.js",
+          "pages/manufacturing/index.js"
+        ],
+        "imports": [
+          {
+            "file": "pages/_app.js",
+            "line": 8,
+            "to": "utils/gtag.js"
+          },
+          {
+            "file": "pages/_app.js",
+            "line": 9,
+            "to": "utils/utm.js"
+          },
+          {
+            "file": "pages/_app.js",
+            "line": 12,
+            "to": "utils/sentry.js"
+          },
+          {
+            "file": "pages/checkout.js",
+            "line": 13,
+            "to": "utils/utm.js"
+          },
+          {
+            "file": "pages/manufacturing/index.js",
+            "line": 6,
+            "to": "utils/utm.js"
+          }
+        ],
+        "threshold": {
+          "minFiles": 3
+        }
+      },
+      "supportedFixes": [
+        "add an entry file to utils that re-exports what other modules use, and import from it",
+        "if deep imports are the project convention, set rules.coupling.internalLeak.entries or ignore the rule in the analysis config"
+      ],
+      "evidenceDigest": {
+        "files": [
+          "pages/_app.js",
+          "pages/checkout.js",
+          "pages/manufacturing/index.js",
+          "utils/gtag.js",
+          "utils/sentry.js",
+          "utils/utm.js"
+        ],
+        "sha256": "d4efc948cb93adaf1698f1adc851c1565f3c8782015a79092e281119044657f7"
+      }
+    }
+  ]
+}

@@ -48,6 +48,19 @@ class ProductServiceTest {
     }
 
     @Test
+    void rejectsNegativeStockQuantity() {
+        ProductRepository productRepository = mock(ProductRepository.class);
+        ProductService productService = new ProductService();
+        ReflectionTestUtils.setField(productService, "productRepository", productRepository);
+        Product product = new Product();
+        product.setPublished(Boolean.FALSE);
+        product.setStockQuantity(-1);
+
+        assertEquals("Stock quantity cannot be negative", assertThrows(IllegalArgumentException.class,
+                () -> productService.saveProduct(product)).getMessage());
+    }
+
+    @Test
     void doesNotReturnDraftsFromPublicProductLookup() {
         ProductRepository productRepository = mock(ProductRepository.class);
         ProductService productService = new ProductService();

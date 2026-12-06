@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "WOODYZ Login and Authenticated API Flow",
+    "output": ".archify/architecture-assessment-20261206-2230/woodyz-auth-api-flow.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/NikshaySejwal/backend.git",
+      "provider": "github",
+      "revision": "edcb9211e0e5aa4b82df58cec3d29e9cf1369502",
+      "link_mode": "web"
+    }
+  },
+  "participants": [
+    {"id":"browser","type":"frontend","label":"Browser","sublabel":"LocalStorage JWT","sources":[{"path":"woodyz-frontend/context/AuthContext.js","line":21,"end_line":55},{"path":"woodyz-frontend/lib/api.js","line":19,"end_line":35}]},
+    {"id":"nextjs","type":"frontend","label":"Next.js","sublabel":"Client / SSR","sources":[{"path":"woodyz-frontend/lib/api.js","line":1,"end_line":17},{"path":"woodyz-frontend/lib/api.js","line":37,"end_line":43}]},
+    {"id":"api","type":"backend","label":"Spring Boot","sublabel":"Security chain","sources":[{"path":"backend/src/main/java/com/example/woodyzbackend/config/SecurityConfig.java","line":40,"end_line":137},{"path":"backend/src/main/java/com/example/woodyzbackend/controller/AuthController.java","line":42,"end_line":59}]},
+    {"id":"jwt","type":"security","label":"JWT + RLS","sublabel":"Filter / context","sources":[{"path":"backend/src/main/java/com/example/woodyzbackend/security/JwtAuthenticationFilter.java","line":26,"end_line":65},{"path":"backend/src/main/java/com/example/woodyzbackend/security/PostgresRlsContext.java","line":38,"end_line":75}]},
+    {"id":"redis","type":"database","label":"Redis","sublabel":"Rate limit","sources":[{"path":"backend/src/main/java/com/example/woodyzbackend/security/RateLimitFilter.java","line":21,"end_line":68}]},
+    {"id":"postgres","type":"database","label":"PostgreSQL","sublabel":"Users / entities","sources":[{"path":"backend/src/main/resources/application.properties","line":1,"end_line":15},{"path":"backend/src/main/java/com/example/woodyzbackend/config/PostgresRlsInitializer.java","line":12,"end_line":58}]}
+  ],
+  "segments":[
+    {"from":150,"to":262,"label":"Login"},
+    {"from":275,"to":447,"label":"Authenticated request"}
+  ],
+  "messages":[
+    {"id":"login","from":"browser","to":"nextjs","y":160,"label":"POST /api/auth/login","variant":"emphasis"},
+    {"id":"next-api","from":"nextjs","to":"api","y":185,"label":"REST request","variant":"emphasis"},
+    {"id":"rate-login","from":"api","to":"redis","y":210,"label":"5 attempts / 15 min","variant":"security"},
+    {"id":"authenticate","from":"api","to":"postgres","y":238,"label":"load user / verify password","variant":"security"},
+    {"id":"jwt-create","from":"api","to":"jwt","y":266,"label":"generate signed JWT","variant":"security"},
+    {"id":"jwt-return","from":"jwt","to":"browser","y":294,"label":"JWT in JSON","variant":"return"},
+    {"id":"api-request","from":"browser","to":"nextjs","y":322,"label":"store JWT; then send authenticated GET / POST","variant":"security","note":"The browser reads the token from localStorage and attaches it as Bearer authorization."},
+    {"id":"next-request","from":"nextjs","to":"api","y":399,"label":"Authorization: Bearer token","variant":"security"},
+    {"id":"verify-token","from":"api","to":"jwt","y":423,"label":"validate JWT and load principal","variant":"security"},
+    {"id":"redis-counter","from":"api","to":"redis","y":451,"label":"increment API counter","variant":"default"},
+    {"id":"rls-context","from":"jwt","to":"postgres","y":479,"label":"set transaction-local RLS context","variant":"security"},
+    {"id":"authorized-query","from":"api","to":"postgres","y":507,"label":"authorized JPA / JDBC query","variant":"emphasis"},
+    {"id":"response","from":"postgres","to":"browser","y":535,"label":"filtered data / response","variant":"return"}
+  ],
+  "activations":[
+    {"participant":"nextjs","from":160,"to":399,"type":"frontend"},
+    {"participant":"api","from":185,"to":536,"type":"backend"},
+    {"participant":"jwt","from":238,"to":479,"type":"security"},
+    {"participant":"redis","from":210,"to":451,"type":"database"},
+    {"participant":"postgres","from":238,"to":535,"type":"database"}
+  ],
+  "cards":[
+    {"dot":"rose","title":"Authentication","items":["Login is public and separately rate-limited","JWT is stateless with a one-hour expiration","Protected requests use Authorization: Bearer"]},
+    {"dot":"amber","title":"Defense in Depth","items":["Spring route and method authorization","Redis fail conditions return 503","Optional PostgreSQL RLS narrows row access"]}
+  ]
+}

@@ -1,0 +1,1212 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "edcb9211e0e5aa4b82df58cec3d29e9cf1369502",
+    "sourceKind": "working-tree",
+    "root": "woodyz-frontend",
+    "url": "https://github.com/NikshaySejwal/backend.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "snapshotId": "f4eaede988586a0e845148bdcff2003dda6d40ec0f4f99460d80746f11dc6063"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 10
+  },
+  "modules": [
+    {
+      "id": "components",
+      "label": "components",
+      "path": "components",
+      "files": 14,
+      "loc": 1288,
+      "fanIn": 3,
+      "fanOut": 3,
+      "instability": 0.5,
+      "entry": [
+        "components/Seo.js",
+        "components/Bestsellers.js",
+        "components/CategoryGrid.js"
+      ]
+    },
+    {
+      "id": "components-admin",
+      "label": "components/admin",
+      "path": "components/admin",
+      "files": 2,
+      "loc": 313,
+      "fanIn": 1,
+      "fanOut": 3,
+      "instability": 0.75,
+      "entry": [
+        "components/admin/AdminLayout.js",
+        "components/admin/DataTable.js"
+      ]
+    },
+    {
+      "id": "components-ui",
+      "label": "components/ui",
+      "path": "components/ui",
+      "files": 8,
+      "loc": 374,
+      "fanIn": 8,
+      "fanOut": 1,
+      "instability": 0.111,
+      "entry": [
+        "components/ui/LoadingScreen.js",
+        "components/ui/FormField.js",
+        "components/ui/PaginationControls.js"
+      ]
+    },
+    {
+      "id": "context",
+      "label": "context",
+      "path": "context",
+      "files": 2,
+      "loc": 180,
+      "fanIn": 5,
+      "fanOut": 1,
+      "instability": 0.167,
+      "entry": [
+        "context/AuthContext.js",
+        "context/CartContext.js"
+      ]
+    },
+    {
+      "id": "dom_scroll_audit",
+      "label": "dom_scroll_audit.js",
+      "path": "",
+      "files": 1,
+      "loc": 101,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "dom_scroll_audit.js"
+      ]
+    },
+    {
+      "id": "frontend_test_suite",
+      "label": "frontend_test_suite.js",
+      "path": "",
+      "files": 1,
+      "loc": 146,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "frontend_test_suite.js"
+      ]
+    },
+    {
+      "id": "hooks",
+      "label": "hooks",
+      "path": "hooks",
+      "files": 1,
+      "loc": 77,
+      "fanIn": 4,
+      "fanOut": 3,
+      "instability": 0.429,
+      "entry": [
+        "hooks/useAuthGuard.js"
+      ]
+    },
+    {
+      "id": "lib",
+      "label": "lib",
+      "path": "lib",
+      "files": 6,
+      "loc": 169,
+      "fanIn": 10,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "lib/api.js",
+        "lib/currency.js",
+        "lib/catalog.js"
+      ]
+    },
+    {
+      "id": "next-config",
+      "label": "next.config.mjs",
+      "path": "",
+      "files": 1,
+      "loc": 32,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "next.config.mjs"
+      ]
+    },
+    {
+      "id": "pages",
+      "label": "pages",
+      "path": "pages",
+      "files": 17,
+      "loc": 1695,
+      "fanIn": 0,
+      "fanOut": 6,
+      "instability": 1,
+      "entry": [
+        "pages/index.js",
+        "pages/404.js",
+        "pages/_app.js"
+      ]
+    },
+    {
+      "id": "pages-admin",
+      "label": "pages/admin",
+      "path": "pages/admin",
+      "files": 14,
+      "loc": 2268,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "pages/admin/index.js",
+        "pages/admin/[section].js",
+        "pages/admin/analytics.js"
+      ]
+    },
+    {
+      "id": "pages-api",
+      "label": "pages/api",
+      "path": "pages/api",
+      "files": 1,
+      "loc": 5,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "pages/api/hello.js"
+      ]
+    },
+    {
+      "id": "pages-auth",
+      "label": "pages/auth",
+      "path": "pages/auth",
+      "files": 4,
+      "loc": 523,
+      "fanIn": 0,
+      "fanOut": 2,
+      "instability": 1,
+      "entry": [
+        "pages/auth/forgot-password.js",
+        "pages/auth/login.js",
+        "pages/auth/register.js"
+      ]
+    },
+    {
+      "id": "pages-manufacturing",
+      "label": "pages/manufacturing",
+      "path": "pages/manufacturing",
+      "files": 1,
+      "loc": 310,
+      "fanIn": 0,
+      "fanOut": 3,
+      "instability": 1,
+      "entry": [
+        "pages/manufacturing/index.js"
+      ]
+    },
+    {
+      "id": "pages-products",
+      "label": "pages/products",
+      "path": "pages/products",
+      "files": 1,
+      "loc": 183,
+      "fanIn": 0,
+      "fanOut": 4,
+      "instability": 1,
+      "entry": [
+        "pages/products/[id].js"
+      ]
+    },
+    {
+      "id": "pages-track",
+      "label": "pages/track",
+      "path": "pages/track",
+      "files": 1,
+      "loc": 139,
+      "fanIn": 0,
+      "fanOut": 3,
+      "instability": 1,
+      "entry": [
+        "pages/track/[id].js"
+      ]
+    },
+    {
+      "id": "postcss-config",
+      "label": "postcss.config.js",
+      "path": "",
+      "files": 1,
+      "loc": 6,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "postcss.config.js"
+      ]
+    },
+    {
+      "id": "run_full_audit",
+      "label": "run_full_audit.js",
+      "path": "",
+      "files": 1,
+      "loc": 106,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "run_full_audit.js"
+      ]
+    },
+    {
+      "id": "run_qa_tests",
+      "label": "run_qa_tests.js",
+      "path": "",
+      "files": 1,
+      "loc": 300,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "run_qa_tests.js"
+      ]
+    },
+    {
+      "id": "tailwind-config",
+      "label": "tailwind.config.js",
+      "path": "",
+      "files": 1,
+      "loc": 24,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "tailwind.config.js"
+      ]
+    },
+    {
+      "id": "utils",
+      "label": "utils",
+      "path": "utils",
+      "files": 3,
+      "loc": 90,
+      "fanIn": 2,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "utils/utm.js",
+        "utils/gtag.js",
+        "utils/sentry.js"
+      ]
+    }
+  ],
+  "fileModules": {
+    "components/AnnouncementBar.js": "components",
+    "components/Bestsellers.js": "components",
+    "components/CategoryGrid.js": "components",
+    "components/CheckoutForm.js": "components",
+    "components/CookieConsent.js": "components",
+    "components/Footer.js": "components",
+    "components/Header.js": "components",
+    "components/Hero.js": "components",
+    "components/Layout.js": "components",
+    "components/Newsletter.js": "components",
+    "components/ProductReviews.js": "components",
+    "components/Seo.js": "components",
+    "components/SupportBubble.js": "components",
+    "components/TrustSection.js": "components",
+    "components/admin/AdminLayout.js": "components-admin",
+    "components/admin/DataTable.js": "components-admin",
+    "components/ui/ConfirmModal.js": "components-ui",
+    "components/ui/FaqAccordion.js": "components-ui",
+    "components/ui/FormField.js": "components-ui",
+    "components/ui/LoadingScreen.js": "components-ui",
+    "components/ui/OrderSummary.js": "components-ui",
+    "components/ui/PaginationControls.js": "components-ui",
+    "components/ui/PasswordInput.js": "components-ui",
+    "components/ui/StarRating.js": "components-ui",
+    "context/AuthContext.js": "context",
+    "context/CartContext.js": "context",
+    "dom_scroll_audit.js": "dom_scroll_audit",
+    "frontend_test_suite.js": "frontend_test_suite",
+    "hooks/useAuthGuard.js": "hooks",
+    "lib/api.js": "lib",
+    "lib/catalog.js": "lib",
+    "lib/coupons.mjs": "lib",
+    "lib/currency.js": "lib",
+    "lib/manufacturingQuoteValidation.mjs": "lib",
+    "lib/redis.ts": "lib",
+    "next.config.mjs": "next-config",
+    "pages/404.js": "pages",
+    "pages/_app.js": "pages",
+    "pages/_document.js": "pages",
+    "pages/admin/[section].js": "pages-admin",
+    "pages/admin/analytics.js": "pages-admin",
+    "pages/admin/billing.js": "pages-admin",
+    "pages/admin/billing/print/[id].js": "pages-admin",
+    "pages/admin/config.js": "pages-admin",
+    "pages/admin/coupons.js": "pages-admin",
+    "pages/admin/index.js": "pages-admin",
+    "pages/admin/inventory.js": "pages-admin",
+    "pages/admin/invoices/[id].js": "pages-admin",
+    "pages/admin/manufacturing-quotes.js": "pages-admin",
+    "pages/admin/manufacturing.js": "pages-admin",
+    "pages/admin/overview.js": "pages-admin",
+    "pages/admin/support.js": "pages-admin",
+    "pages/admin/users.js": "pages-admin",
+    "pages/ai.js": "pages",
+    "pages/api/hello.js": "pages-api",
+    "pages/auth/forgot-password.js": "pages-auth",
+    "pages/auth/login.js": "pages-auth",
+    "pages/auth/register.js": "pages-auth",
+    "pages/auth/reset-password.js": "pages-auth",
+    "pages/cart.js": "pages",
+    "pages/checkout.js": "pages",
+    "pages/index.js": "pages",
+    "pages/llms.txt.js": "pages",
+    "pages/manufacturing/index.js": "pages-manufacturing",
+    "pages/orders.js": "pages",
+    "pages/privacy-policy.js": "pages",
+    "pages/products.js": "pages",
+    "pages/products/[id].js": "pages-products",
+    "pages/profile.js": "pages",
+    "pages/robots.txt.js": "pages",
+    "pages/sitemap.js": "pages",
+    "pages/sitemap.xml.js": "pages",
+    "pages/terms-and-conditions.js": "pages",
+    "pages/track/[id].js": "pages-track",
+    "pages/welcome.js": "pages",
+    "postcss.config.js": "postcss-config",
+    "run_full_audit.js": "run_full_audit",
+    "run_qa_tests.js": "run_qa_tests",
+    "tailwind.config.js": "tailwind-config",
+    "utils/gtag.js": "utils",
+    "utils/sentry.js": "utils",
+    "utils/utm.js": "utils"
+  },
+  "edges": [
+    {
+      "from": "components",
+      "to": "components-ui",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "components/ProductReviews.js",
+          "line": 4,
+          "to": "components/ui/StarRating.js"
+        },
+        {
+          "file": "components/SupportBubble.js",
+          "line": 3,
+          "to": "components/ui/FormField.js"
+        }
+      ]
+    },
+    {
+      "from": "components",
+      "to": "context",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "components/Bestsellers.js",
+          "line": 2,
+          "to": "context/CartContext.js"
+        },
+        {
+          "file": "components/Header.js",
+          "line": 4,
+          "to": "context/AuthContext.js"
+        },
+        {
+          "file": "components/Header.js",
+          "line": 5,
+          "to": "context/CartContext.js"
+        },
+        {
+          "file": "components/ProductReviews.js",
+          "line": 3,
+          "to": "context/AuthContext.js"
+        }
+      ]
+    },
+    {
+      "from": "components",
+      "to": "lib",
+      "weight": 7,
+      "kinds": {
+        "eager": 7,
+        "static": 7
+      },
+      "evidence": [
+        {
+          "file": "components/Bestsellers.js",
+          "line": 3,
+          "to": "lib/currency.js"
+        },
+        {
+          "file": "components/Bestsellers.js",
+          "line": 4,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "components/CheckoutForm.js",
+          "line": 4,
+          "to": "lib/currency.js"
+        },
+        {
+          "file": "components/Header.js",
+          "line": 6,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "components/Header.js",
+          "line": 7,
+          "to": "lib/currency.js"
+        }
+      ]
+    },
+    {
+      "from": "components-admin",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/admin/AdminLayout.js",
+          "line": 6,
+          "to": "components/ui/LoadingScreen.js"
+        }
+      ]
+    },
+    {
+      "from": "components-admin",
+      "to": "hooks",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/admin/AdminLayout.js",
+          "line": 5,
+          "to": "hooks/useAuthGuard.js"
+        }
+      ]
+    },
+    {
+      "from": "components-admin",
+      "to": "lib",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/admin/AdminLayout.js",
+          "line": 7,
+          "to": "lib/api.js"
+        }
+      ]
+    },
+    {
+      "from": "components-ui",
+      "to": "lib",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "components/ui/OrderSummary.js",
+          "line": 1,
+          "to": "lib/currency.js"
+        }
+      ]
+    },
+    {
+      "from": "context",
+      "to": "lib",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "context/AuthContext.js",
+          "line": 3,
+          "to": "lib/api.js"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "hooks/useAuthGuard.js",
+          "line": 4,
+          "to": "components/ui/LoadingScreen.js"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "context",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "hooks/useAuthGuard.js",
+          "line": 3,
+          "to": "context/AuthContext.js"
+        }
+      ]
+    },
+    {
+      "from": "hooks",
+      "to": "lib",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "hooks/useAuthGuard.js",
+          "line": 5,
+          "to": "lib/api.js"
+        }
+      ]
+    },
+    {
+      "from": "pages",
+      "to": "components",
+      "weight": 17,
+      "kinds": {
+        "eager": 17,
+        "static": 17
+      },
+      "evidence": [
+        {
+          "file": "pages/_app.js",
+          "line": 2,
+          "to": "components/Layout.js"
+        },
+        {
+          "file": "pages/_app.js",
+          "line": 5,
+          "to": "components/CookieConsent.js"
+        },
+        {
+          "file": "pages/ai.js",
+          "line": 3,
+          "to": "components/Seo.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 9,
+          "to": "components/CheckoutForm.js"
+        },
+        {
+          "file": "pages/index.js",
+          "line": 1,
+          "to": "components/Hero.js"
+        }
+      ]
+    },
+    {
+      "from": "pages",
+      "to": "components-ui",
+      "weight": 11,
+      "kinds": {
+        "eager": 11,
+        "static": 11
+      },
+      "evidence": [
+        {
+          "file": "pages/cart.js",
+          "line": 6,
+          "to": "components/ui/OrderSummary.js"
+        },
+        {
+          "file": "pages/cart.js",
+          "line": 7,
+          "to": "components/ui/ConfirmModal.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 10,
+          "to": "components/ui/OrderSummary.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 11,
+          "to": "components/ui/FormField.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 12,
+          "to": "components/ui/FaqAccordion.js"
+        }
+      ]
+    },
+    {
+      "from": "pages",
+      "to": "context",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "pages/_app.js",
+          "line": 3,
+          "to": "context/AuthContext.js"
+        },
+        {
+          "file": "pages/_app.js",
+          "line": 4,
+          "to": "context/CartContext.js"
+        },
+        {
+          "file": "pages/cart.js",
+          "line": 5,
+          "to": "context/CartContext.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 5,
+          "to": "context/CartContext.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 6,
+          "to": "context/AuthContext.js"
+        }
+      ]
+    },
+    {
+      "from": "pages",
+      "to": "hooks",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "pages/orders.js",
+          "line": 4,
+          "to": "hooks/useAuthGuard.js"
+        },
+        {
+          "file": "pages/profile.js",
+          "line": 4,
+          "to": "hooks/useAuthGuard.js"
+        }
+      ]
+    },
+    {
+      "from": "pages",
+      "to": "lib",
+      "weight": 16,
+      "kinds": {
+        "eager": 16,
+        "static": 16
+      },
+      "evidence": [
+        {
+          "file": "pages/cart.js",
+          "line": 8,
+          "to": "lib/currency.js"
+        },
+        {
+          "file": "pages/cart.js",
+          "line": 9,
+          "to": "lib/coupons.mjs"
+        },
+        {
+          "file": "pages/cart.js",
+          "line": 10,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 14,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 15,
+          "to": "lib/currency.js"
+        }
+      ]
+    },
+    {
+      "from": "pages",
+      "to": "utils",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "static": 4
+      },
+      "evidence": [
+        {
+          "file": "pages/_app.js",
+          "line": 8,
+          "to": "utils/gtag.js"
+        },
+        {
+          "file": "pages/_app.js",
+          "line": 9,
+          "to": "utils/utm.js"
+        },
+        {
+          "file": "pages/_app.js",
+          "line": 12,
+          "to": "utils/sentry.js"
+        },
+        {
+          "file": "pages/checkout.js",
+          "line": 13,
+          "to": "utils/utm.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-admin",
+      "to": "components-admin",
+      "weight": 18,
+      "kinds": {
+        "eager": 18,
+        "static": 18
+      },
+      "evidence": [
+        {
+          "file": "pages/admin/[section].js",
+          "line": 4,
+          "to": "components/admin/AdminLayout.js"
+        },
+        {
+          "file": "pages/admin/analytics.js",
+          "line": 3,
+          "to": "components/admin/AdminLayout.js"
+        },
+        {
+          "file": "pages/admin/billing.js",
+          "line": 4,
+          "to": "components/admin/AdminLayout.js"
+        },
+        {
+          "file": "pages/admin/billing.js",
+          "line": 5,
+          "to": "components/admin/DataTable.js"
+        },
+        {
+          "file": "pages/admin/billing/print/[id].js",
+          "line": 5,
+          "to": "components/admin/AdminLayout.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-admin",
+      "to": "components-ui",
+      "weight": 7,
+      "kinds": {
+        "eager": 7,
+        "static": 7
+      },
+      "evidence": [
+        {
+          "file": "pages/admin/analytics.js",
+          "line": 4,
+          "to": "components/ui/LoadingScreen.js"
+        },
+        {
+          "file": "pages/admin/config.js",
+          "line": 4,
+          "to": "components/ui/LoadingScreen.js"
+        },
+        {
+          "file": "pages/admin/coupons.js",
+          "line": 4,
+          "to": "components/ui/LoadingScreen.js"
+        },
+        {
+          "file": "pages/admin/manufacturing-quotes.js",
+          "line": 4,
+          "to": "components/ui/LoadingScreen.js"
+        },
+        {
+          "file": "pages/admin/support.js",
+          "line": 4,
+          "to": "components/ui/LoadingScreen.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-admin",
+      "to": "hooks",
+      "weight": 13,
+      "kinds": {
+        "eager": 13,
+        "static": 13
+      },
+      "evidence": [
+        {
+          "file": "pages/admin/analytics.js",
+          "line": 6,
+          "to": "hooks/useAuthGuard.js"
+        },
+        {
+          "file": "pages/admin/billing.js",
+          "line": 6,
+          "to": "hooks/useAuthGuard.js"
+        },
+        {
+          "file": "pages/admin/billing/print/[id].js",
+          "line": 6,
+          "to": "hooks/useAuthGuard.js"
+        },
+        {
+          "file": "pages/admin/config.js",
+          "line": 6,
+          "to": "hooks/useAuthGuard.js"
+        },
+        {
+          "file": "pages/admin/coupons.js",
+          "line": 6,
+          "to": "hooks/useAuthGuard.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-admin",
+      "to": "lib",
+      "weight": 22,
+      "kinds": {
+        "eager": 22,
+        "static": 22
+      },
+      "evidence": [
+        {
+          "file": "pages/admin/analytics.js",
+          "line": 5,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/admin/analytics.js",
+          "line": 7,
+          "to": "lib/currency.js"
+        },
+        {
+          "file": "pages/admin/billing.js",
+          "line": 7,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/admin/billing.js",
+          "line": 8,
+          "to": "lib/currency.js"
+        },
+        {
+          "file": "pages/admin/billing/print/[id].js",
+          "line": 7,
+          "to": "lib/api.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-auth",
+      "to": "components-ui",
+      "weight": 6,
+      "kinds": {
+        "eager": 6,
+        "static": 6
+      },
+      "evidence": [
+        {
+          "file": "pages/auth/forgot-password.js",
+          "line": 3,
+          "to": "components/ui/FormField.js"
+        },
+        {
+          "file": "pages/auth/login.js",
+          "line": 6,
+          "to": "components/ui/FormField.js"
+        },
+        {
+          "file": "pages/auth/login.js",
+          "line": 7,
+          "to": "components/ui/PasswordInput.js"
+        },
+        {
+          "file": "pages/auth/register.js",
+          "line": 6,
+          "to": "components/ui/FormField.js"
+        },
+        {
+          "file": "pages/auth/register.js",
+          "line": 7,
+          "to": "components/ui/PasswordInput.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-auth",
+      "to": "context",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "pages/auth/login.js",
+          "line": 3,
+          "to": "context/AuthContext.js"
+        },
+        {
+          "file": "pages/auth/register.js",
+          "line": 3,
+          "to": "context/AuthContext.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-manufacturing",
+      "to": "components",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "pages/manufacturing/index.js",
+          "line": 3,
+          "to": "components/Seo.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-manufacturing",
+      "to": "lib",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "pages/manufacturing/index.js",
+          "line": 4,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/manufacturing/index.js",
+          "line": 5,
+          "to": "lib/currency.js"
+        },
+        {
+          "file": "pages/manufacturing/index.js",
+          "line": 7,
+          "to": "lib/manufacturingQuoteValidation.mjs"
+        }
+      ]
+    },
+    {
+      "from": "pages-manufacturing",
+      "to": "utils",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "pages/manufacturing/index.js",
+          "line": 6,
+          "to": "utils/utm.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-products",
+      "to": "components",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "pages/products/[id].js",
+          "line": 7,
+          "to": "components/ProductReviews.js"
+        },
+        {
+          "file": "pages/products/[id].js",
+          "line": 10,
+          "to": "components/Seo.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-products",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "pages/products/[id].js",
+          "line": 8,
+          "to": "components/ui/FaqAccordion.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-products",
+      "to": "context",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "pages/products/[id].js",
+          "line": 6,
+          "to": "context/CartContext.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-products",
+      "to": "lib",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "pages/products/[id].js",
+          "line": 9,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/products/[id].js",
+          "line": 11,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/products/[id].js",
+          "line": 12,
+          "to": "lib/currency.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-track",
+      "to": "components-ui",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "pages/track/[id].js",
+          "line": 6,
+          "to": "components/ui/LoadingScreen.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-track",
+      "to": "hooks",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "pages/track/[id].js",
+          "line": 5,
+          "to": "hooks/useAuthGuard.js"
+        }
+      ]
+    },
+    {
+      "from": "pages-track",
+      "to": "lib",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "pages/track/[id].js",
+          "line": 7,
+          "to": "lib/api.js"
+        },
+        {
+          "file": "pages/track/[id].js",
+          "line": 8,
+          "to": "lib/currency.js"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 169,
+    "outside": 0,
+    "unknown": 1,
+    "opaque": 0
+  }
+}

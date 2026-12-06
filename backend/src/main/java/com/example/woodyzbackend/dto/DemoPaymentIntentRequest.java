@@ -6,6 +6,7 @@ public class DemoPaymentIntentRequest {
 
     private List<CheckoutItemRequest> items;
     private String method;
+    private String couponCode;
 
     public List<CheckoutItemRequest> getItems() {
         return items;
@@ -21,5 +22,13 @@ public class DemoPaymentIntentRequest {
 
     public void setMethod(String method) {
         this.method = method;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
     }
 }
