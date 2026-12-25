@@ -2,6 +2,7 @@ import '../styles/globals.css';
 import Layout from '../components/Layout';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
+import { ToastProvider } from '../context/ToastContext';
 import CookieConsent from '../components/CookieConsent';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
@@ -27,14 +28,16 @@ function MyApp({ Component, pageProps }) {
   }, [router.events]);
 
   return (
-    <AuthProvider>
-      <CartProvider>
-        <Layout>
-          <Component {...pageProps} />
-          {!router.pathname.startsWith('/admin') && <CookieConsent />}
-        </Layout>
-      </CartProvider>
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <CartProvider>
+          <Layout>
+            <Component {...pageProps} />
+            {!router.pathname.startsWith('/admin') && <CookieConsent />}
+          </Layout>
+        </CartProvider>
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 

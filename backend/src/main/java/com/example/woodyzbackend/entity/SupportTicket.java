@@ -8,12 +8,19 @@ import javax.persistence.Entity;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
+import javax.persistence.Index;
 import javax.persistence.Table;
 
 import com.example.woodyzbackend.config.EncryptedStringConverter;
 
 @Entity
-@Table(name = "support_tickets")
+@Table(
+    name = "support_tickets",
+    indexes = {
+        @Index(name = "idx_support_tickets_user_id", columnList = "userId"),
+        @Index(name = "idx_support_tickets_status", columnList = "status")
+    }
+)
 public class SupportTicket {
 
     @Id

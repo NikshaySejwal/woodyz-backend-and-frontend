@@ -280,4 +280,99 @@ class OrderServiceTest {
         verify(stripeService, never()).isPaid("pi_other_customer", 25.0);
         verify(orderRepository, never()).save(any(Order.class));
     }
+
+    @Test
+    void saveCustomerOrderDecrementsStockAtomicallyWhenTracked() throws Exception {
+        setUp();
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+        when(authentication.getName()).thenReturn("customer");
+        User customer = new User();
+        customer.setId(42L);
+        customer.setEmail("customer@example.com");
+        when(userRepository.findByUsername("customer")).thenReturn(customer);
+
+        Product product = new Product();
+        product.setId(9L);
+        product.setName("Wooden Train");
+        product.setPrice(20.0);
+        product.setStockQuantity(3);
+        when(productRepository.findById(9L)).thenReturn(Optional.of(product));
+        when(stripeService.isPaid("pi_stock_ok", 40.0)).thenReturn(true);
+        when(productRepository.decrementStockIfAvailable(9L, 2)).thenReturn(1);
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        CheckoutItemRequest item = new CheckoutItemRequest();
+        item.setProductId(9L);
+        item.setQuantity(2);
+        Order order = new Order();
+        order.setPaymentIntentId("pi_stock_ok");
+        order.setItems(Collections.singletonList(item));
+
+        Order saved = orderService.saveCustomerOrder(order, authentication);
+
+        assertEquals(40.0, saved.getTotalAmount(), 0.001);
+        verify(productRepository).decrementStockIfAvailable(9L, 2);
+        verify(orderRepository).save(order);
+    }
+
+    @Test
+    void saveCustomerOrderRejectsWhenStockInsufficient() throws Exception {
+        setUp();
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+        when(authentication.getName()).thenReturn("customer");
+        User customer = new User();
+        customer.setId(42L);
+        when(userRepository.findByUsername("customer")).thenReturn(customer);
+
+        Product product = new Product();
+        product.setId(9L);
+        product.setName("Last Wooden Train");
+        product.setPrice(20.0);
+        product.setStockQuantity(1);
+        when(productRepository.findById(9L)).thenReturn(Optional.of(product));
+        when(stripeService.isPaid("pi_stock_race", 20.0)).thenReturn(true);
+        when(productRepository.decrementStockIfAvailable(9L, 1)).thenReturn(0);
+
+        CheckoutItemRequest item = new CheckoutItemRequest();
+        item.setProductId(9L);
+        item.setQuantity(1);
+        Order order = new Order();
+        order.setPaymentIntentId("pi_stock_race");
+        order.setItems(Collections.singletonList(item));
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> orderService.saveCustomerOrder(order, authentication));
+
+        assertEquals("Insufficient stock for product: Last Wooden Train", exception.getMessage());
+        verify(orderRepository, never()).save(any(Order.class));
+    }
+
+    @Test
+    void saveCustomerOrderDoesNotDecrementStockWhenPaymentFails() throws Exception {
+        setUp();
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+        when(authentication.getName()).thenReturn("customer");
+        User customer = new User();
+        customer.setId(42L);
+        when(userRepository.findByUsername("customer")).thenReturn(customer);
+
+        Product product = new Product();
+        product.setId(9L);
+        product.setPrice(20.0);
+        product.setStockQuantity(1);
+        when(productRepository.findById(9L)).thenReturn(Optional.of(product));
+        when(stripeService.isPaid("pi_failed", 20.0)).thenReturn(false);
+
+        CheckoutItemRequest item = new CheckoutItemRequest();
+        item.setProductId(9L);
+        item.setQuantity(1);
+        Order order = new Order();
+        order.setPaymentIntentId("pi_failed");
+        order.setItems(Collections.singletonList(item));
+
+        assertThrows(IllegalArgumentException.class, () -> orderService.saveCustomerOrder(order, authentication));
+
+        verify(productRepository, never()).decrementStockIfAvailable(any(), org.mockito.ArgumentMatchers.anyInt());
+        verify(orderRepository, never()).save(any(Order.class));
+    }
 }

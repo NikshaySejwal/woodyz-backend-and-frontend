@@ -8,6 +8,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.example.woodyzbackend.dto.CheckoutItemRequest;
 import com.example.woodyzbackend.entity.Order;
@@ -87,13 +90,14 @@ public class OrderService {
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
-        if (authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
+        if (isAdmin(authentication)) {
             return true;
         }
         User currentUser = userRepository.findByUsername(authentication.getName());
         return order.getUserId() != null && currentUser != null && order.getUserId().equals(currentUser.getId());
     }
 
+    @Transactional
     public Order saveCustomerOrder(Order order, Authentication authentication) {
         User currentUser = userRepository.findByUsername(authentication.getName());
         if (currentUser == null) {
@@ -139,6 +143,7 @@ public class OrderService {
         } catch (Exception exception) {
             throw new IllegalArgumentException("Payment verification failed", exception);
         }
+        decrementStockForItems(order.getItems());
         order.setTotalAmount(calculatedTotal);
         order.setStatus("Pending");
         Order savedOrder = saveOrder(order);
@@ -154,8 +159,7 @@ public class OrderService {
         if (order == null || !canAccessOrder(order, authentication)) {
             return null;
         }
-        boolean admin = authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        boolean admin = isAdmin(authentication);
         if (!admin && !("CANCELLED".equalsIgnoreCase(status) && "Pending".equalsIgnoreCase(order.getStatus()))) {
             throw new IllegalStateException("Customers can only cancel pending orders");
         }
@@ -167,6 +171,12 @@ public class OrderService {
             order.setExpectedDeliveryTime(expectedDeliveryTime);
         }
         return saveOrder(order);
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority) || "ROLE_SUPER_ADMIN".equals(authority));
     }
 
     private double calculateTotal(List<CheckoutItemRequest> items) {
@@ -186,6 +196,21 @@ public class OrderService {
         return total;
     }
 
+    private void decrementStockForItems(List<CheckoutItemRequest> items) {
+        for (CheckoutItemRequest item : items) {
+            Long productId = java.util.Objects.requireNonNull(item.getProductId(), "productId must not be null");
+            Product product = productRepository.findById(productId).orElseThrow(
+                    () -> new IllegalArgumentException("Product not found"));
+            if (product.getStockQuantity() == null) {
+                continue;
+            }
+            int updated = productRepository.decrementStockIfAvailable(productId, item.getQuantity());
+            if (updated == 0) {
+                throw new IllegalStateException("Insufficient stock for product: " + product.getName());
+            }
+        }
+    }
+
     @SuppressWarnings("null")
     public Order saveOrder(Order order) {
         boolean isNew = order.getId() == null;
@@ -197,7 +222,18 @@ public class OrderService {
 
         if (isNew && savedOrder.getCustomerEmail() != null
                 && !savedOrder.getPaymentIntentId().startsWith(DemoPaymentService.PAYMENT_ID_PREFIX)) {
-            emailService.sendOrderConfirmationEmail(savedOrder.getCustomerEmail(), savedOrder.getId());
+            String recipient = savedOrder.getCustomerEmail();
+            Long orderId = savedOrder.getId();
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        emailService.sendOrderConfirmationEmail(recipient, orderId);
+                    }
+                });
+            } else {
+                emailService.sendOrderConfirmationEmail(recipient, orderId);
+            }
         }
         return savedOrder;
     }

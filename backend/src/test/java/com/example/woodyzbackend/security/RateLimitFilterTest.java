@@ -100,6 +100,38 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void appliesTighterRateLimitToCheckoutAndSearch() throws Exception {
+        for (String path : List.of("/api/payments/create-payment-intent", "/api/orders")) {
+            RateLimitFilter filter = new RateLimitFilter(new CountingRedisTemplate(16L), true);
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+            request.setRemoteAddr("127.0.0.1");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            FilterChain chain = (servletRequest, servletResponse) -> {
+                throw new AssertionError("Over-limit checkout requests must not reach the application");
+            };
+
+            filter.doFilter(request, response, chain);
+
+            assertEquals(429, response.getStatus(), path);
+            assertEquals("60", response.getHeader("Retry-After"), path);
+        }
+
+        RateLimitFilter searchFilter = new RateLimitFilter(new CountingRedisTemplate(31L), true);
+        MockHttpServletRequest searchRequest = new MockHttpServletRequest("GET", "/api/products");
+        searchRequest.setParameter("q", "blocks");
+        searchRequest.setRemoteAddr("127.0.0.1");
+        MockHttpServletResponse searchResponse = new MockHttpServletResponse();
+        FilterChain searchChain = (servletRequest, servletResponse) -> {
+            throw new AssertionError("Over-limit search requests must not reach the application");
+        };
+
+        searchFilter.doFilter(searchRequest, searchResponse, searchChain);
+
+        assertEquals(429, searchResponse.getStatus());
+        assertEquals("60", searchResponse.getHeader("Retry-After"));
+    }
+
+    @Test
     void failsClosedWhenRedisIsUnavailableAndRecoversWhenItReturns() throws Exception {
         RateLimitFilter filter = new RateLimitFilter(new RecoveringRedisTemplate(), true);
         int[] calls = {0};

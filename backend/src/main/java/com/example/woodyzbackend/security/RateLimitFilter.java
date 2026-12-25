@@ -102,6 +102,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if ("POST".equalsIgnoreCase(request.getMethod()) && "/api/payments/webhook".equals(path)) {
             return new Limit("webhook", 120, SHORT_WINDOW_SECONDS, true);
         }
+        if ("POST".equalsIgnoreCase(request.getMethod())
+                && ("/api/payments/create-payment-intent".equals(path)
+                        || "/api/orders".equals(path)
+                        || "/api/orders/".equals(path))) {
+            return new Limit("checkout", 15, SHORT_WINDOW_SECONDS, false);
+        }
+        if ("GET".equalsIgnoreCase(request.getMethod()) && "/api/products".equals(path)) {
+            String query = request.getParameter("q");
+            if (query != null && !query.isBlank()) {
+                return new Limit("search", 30, SHORT_WINDOW_SECONDS, false);
+            }
+        }
         if (path.startsWith("/api/")) {
             return new Limit("api", 120, SHORT_WINDOW_SECONDS, false);
         }

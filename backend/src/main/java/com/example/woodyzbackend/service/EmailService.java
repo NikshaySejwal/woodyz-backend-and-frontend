@@ -7,12 +7,16 @@ import com.sendgrid.SendGrid;
 import com.sendgrid.helpers.mail.Mail;
 import com.sendgrid.helpers.mail.objects.Content;
 import com.sendgrid.helpers.mail.objects.Email;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EmailService.class);
 
     private final SendGrid sendGrid;
     private final String frontendOrigin;
@@ -41,9 +45,10 @@ public class EmailService {
             request.setEndpoint("mail/send");
             request.setBody(mail.build());
             Response response = sendGrid.api(request);
-            System.out.println("Email sent status: " + response.getStatusCode());
+            LOGGER.info("event=order_confirmation_email orderId={} status={}", orderId, response.getStatusCode());
         } catch (Exception ex) {
-            System.err.println("Error sending email: " + ex.getMessage());
+            LOGGER.error("event=order_confirmation_email_failed orderId={} errorType={}",
+                    orderId, ex.getClass().getSimpleName());
         }
     }
 

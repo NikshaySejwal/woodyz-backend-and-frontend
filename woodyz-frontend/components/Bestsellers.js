@@ -31,6 +31,10 @@ const Bestsellers = ({ products = [], catalogError }) => {
                       <img
                         src={resolveAssetUrl(product.imageUrl)}
                         alt={product.name}
+                        width="400"
+                        height="400"
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-contain transform group-hover:scale-110 transition-transform duration-500 mix-blend-multiply"
                       />
                     ) : (

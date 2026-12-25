@@ -116,8 +116,11 @@ public class OrderController {
     @ApiResponse(responseCode = "200", description = "Order status history", content = @Content(array = @ArraySchema(schema = @Schema(implementation = com.example.woodyzbackend.entity.OrderStatusHistory.class))))
     public ResponseEntity<Iterable<com.example.woodyzbackend.entity.OrderStatusHistory>> getOrderHistory(@PathVariable Long id, Authentication authentication) {
         Order order = orderService.getOrderById(id);
-        if (order == null || !orderService.canAccessOrder(order, authentication)) {
+        if (order == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        if (!orderService.canAccessOrder(order, authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return ResponseEntity.ok(orderService.getOrderHistory(id));
     }
@@ -135,7 +138,12 @@ public class OrderController {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(Map.of("error", "Online ordering is not enabled"));
         }
-        return ResponseEntity.ok(orderService.saveCustomerOrder(order, authentication));
+        try {
+            return ResponseEntity.ok(orderService.saveCustomerOrder(order, authentication));
+        } catch (IllegalStateException exception) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", exception.getMessage()));
+        }
     }
 
     @PutMapping("/{id}/status")

@@ -50,3 +50,4 @@ woodyz-frontend/*.tsbuildinfo
 .neon
 node_modules/
 /.venv/
+.archify/

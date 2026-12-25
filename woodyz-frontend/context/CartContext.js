@@ -1,8 +1,10 @@
 import { createContext, useState, useContext, useEffect } from 'react';
+import { useToast } from './ToastContext';
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
+  const { showToast } = useToast();
   const [cartItems, setCartItems] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -46,10 +48,12 @@ export const CartProvider = ({ children }) => {
       }
       return [...prevItems, { ...product, quantity: 1 }];
     });
+    showToast(`${product.name || 'Item'} added to cart.`, 'success');
   };
 
   const removeFromCart = (productId) => {
     setCartItems((prevItems) => prevItems.filter((item) => item.id !== productId));
+    showToast('Item removed from cart.', 'success');
   };
 
   const updateQuantity = (productId, quantity) => {

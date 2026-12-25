@@ -57,6 +57,10 @@ const CategoryGrid = ({ categories = [] }) => {
                   <img
                     src={cat.image}
                     alt={cat.name}
+                    width="400"
+                    height="400"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500"
                   />
                 </div>

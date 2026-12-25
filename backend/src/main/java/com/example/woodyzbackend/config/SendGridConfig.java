@@ -1,6 +1,10 @@
 package com.example.woodyzbackend.config;
 
+import com.sendgrid.Client;
 import com.sendgrid.SendGrid;
+import org.apache.http.client.config.RequestConfig;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,10 +26,18 @@ public class SendGridConfig {
     /**
      * Creates and provides a `SendGrid` bean for use across the application.
      * 
-     * @return A configured `SendGrid` client.
+     * @return A configured `SendGrid` client with explicit HTTP timeouts.
      */
     @Bean
     public SendGrid sendGrid() {
-        return new SendGrid(apiKey);
+        RequestConfig requestConfig = RequestConfig.custom()
+                .setConnectTimeout(10_000)
+                .setConnectionRequestTimeout(10_000)
+                .setSocketTimeout(30_000)
+                .build();
+        CloseableHttpClient httpClient = HttpClients.custom()
+                .setDefaultRequestConfig(requestConfig)
+                .build();
+        return new SendGrid(apiKey, new Client(httpClient));
     }
 }

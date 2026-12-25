@@ -25,6 +25,9 @@ public class StripeService {
     @PostConstruct
     public void init() {
         Stripe.apiKey = stripeApiKey;
+        Stripe.setConnectTimeout(10_000);
+        Stripe.setReadTimeout(30_000);
+        Stripe.setMaxNetworkRetries(2);
     }
 
     public boolean isConfigured() {

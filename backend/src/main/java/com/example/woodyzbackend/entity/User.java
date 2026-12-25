@@ -14,7 +14,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
     name = "users",
     indexes = {
         @Index(name = "idx_users_username", columnList = "username"),
-        @Index(name = "idx_users_email", columnList = "email")
+        @Index(name = "idx_users_email", columnList = "email"),
+        @Index(name = "idx_users_phone", columnList = "phone")
     }
 ) // 'user' is a reserved keyword in PostgreSQL
 public class User {

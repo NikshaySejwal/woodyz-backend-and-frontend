@@ -7,6 +7,8 @@ import { resolveAssetUrl } from '../../lib/api';
 import { useAuthGuard } from '../../hooks/useAuthGuard';
 import { formatCurrency } from '../../lib/currency';
 import DataTable from '../../components/admin/DataTable';
+import ConfirmModal from '../../components/ui/ConfirmModal';
+import { useToast } from '../../context/ToastContext';
 
 const createProductDraft = () => ({
   name: 'Draft product - replace before publishing',
@@ -20,6 +22,7 @@ const createProductDraft = () => ({
 
 export default function AdminDashboard() {
   const { isReady: authReady } = useAuthGuard({ requiredRole: ['ADMIN', 'SUPER_ADMIN'], redirectTo: '/' });
+  const { showToast } = useToast();
   const router = useRouter();
   const [products, setProducts] = useState([]);
   const [productPage, setProductPage] = useState(0);
@@ -32,6 +35,8 @@ export default function AdminDashboard() {
   const [fetchError, setFetchError] = useState('');
   const [publicationFilter, setPublicationFilter] = useState('');
   const [actionMessage, setActionMessage] = useState(null);
+  const [confirmState, setConfirmState] = useState({ isOpen: false, ids: [], label: '' });
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!authReady) return;
@@ -65,27 +70,40 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleBulkDelete = async (selectedProducts) => {
-    if (!confirm(`Delete ${selectedProducts.length} selected products?`)) return;
-    try {
-      await Promise.all(selectedProducts.map((product) => api.delete(`/api/products/${product.id}`)));
-      setActionMessage({ type: 'success', text: `${selectedProducts.length} product(s) deleted.` });
-      await fetchData(productPage);
-    } catch (error) {
-      setActionMessage({ type: 'error', text: error.response?.data?.message || 'Some products could not be deleted. Review the list and try again.' });
-      await fetchData(productPage);
-    }
+  const handleBulkDelete = (selectedProducts) => {
+    setConfirmState({
+      isOpen: true,
+      ids: selectedProducts.map((product) => product.id),
+      label: `${selectedProducts.length} selected product(s)`,
+    });
   };
 
-  const handleDelete = async (id) => {
-    if (confirm('Are you sure you want to delete this product?')) {
-      try {
-        await api.delete(`/api/products/${id}`);
-        setActionMessage({ type: 'success', text: 'Product deleted.' });
-        await fetchData(productPage);
-      } catch (error) {
-        setActionMessage({ type: 'error', text: error.response?.data?.message || 'Product could not be deleted. Refresh and try again.' });
-      }
+  const handleDelete = (id) => {
+    setConfirmState({
+      isOpen: true,
+      ids: [id],
+      label: 'this product',
+    });
+  };
+
+  const executeConfirmedDelete = async () => {
+    setDeleting(true);
+    try {
+      await Promise.all(confirmState.ids.map((id) => api.delete(`/api/products/${id}`)));
+      const text = confirmState.ids.length === 1
+        ? 'Product deleted.'
+        : `${confirmState.ids.length} product(s) deleted.`;
+      setActionMessage({ type: 'success', text });
+      showToast(text, 'success');
+      await fetchData(productPage);
+    } catch (error) {
+      const text = error.response?.data?.message || 'Product(s) could not be deleted. Review the list and try again.';
+      setActionMessage({ type: 'error', text });
+      showToast(text, 'error');
+      await fetchData(productPage);
+    } finally {
+      setDeleting(false);
+      setConfirmState({ isOpen: false, ids: [], label: '' });
     }
   };
 
@@ -109,8 +127,10 @@ export default function AdminDashboard() {
       
       if (newProduct.id) {
         await api.put(`/api/products/${newProduct.id}`, payload);
+        showToast('Product updated.', 'success');
       } else {
         await api.post('/api/products/', payload);
+        showToast('Product saved.', 'success');
       }
       await fetchData(productPage);
       
@@ -120,7 +140,7 @@ export default function AdminDashboard() {
     } catch (error) {
       const responseMessage = error.response?.data?.message
         || (typeof error.response?.data === 'string' ? error.response.data : null);
-      alert(responseMessage || 'Failed to save product');
+      showToast(responseMessage || 'Failed to save product', 'error');
     }
   };
 
@@ -319,6 +339,16 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+        <ConfirmModal
+          isOpen={confirmState.isOpen}
+          title="Delete product"
+          message={`Are you sure you want to delete ${confirmState.label}? This action cannot be undone.`}
+          confirmLabel="Delete"
+          danger
+          loading={deleting}
+          onConfirm={executeConfirmedDelete}
+          onCancel={() => setConfirmState({ isOpen: false, ids: [], label: '' })}
+        />
       </AdminLayout>
     </>
   );

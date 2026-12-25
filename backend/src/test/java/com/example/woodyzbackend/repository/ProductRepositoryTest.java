@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -22,6 +23,9 @@ class ProductRepositoryTest {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private TestEntityManager entityManager;
 
     @Test
     void publicQueriesIncludePublishedAndLegacyProductsButExcludeDrafts() {
@@ -57,6 +61,22 @@ class ProductRepositoryTest {
         assertEquals("Wooden toy one", results.getContent().get(0).getName());
         assertEquals(2, results.getTotalElements());
         assertEquals(2, results.getTotalPages());
+    }
+
+    @Test
+    void decrementStockIfAvailableAllowsOnlyOneLastUnitOrder() {
+        Product lastUnit = product("Last unit toy", "Toys", true);
+        lastUnit.setStockQuantity(1);
+        Product saved = productRepository.saveAndFlush(lastUnit);
+
+        int first = productRepository.decrementStockIfAvailable(saved.getId(), 1);
+        int second = productRepository.decrementStockIfAvailable(saved.getId(), 1);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(1, first);
+        assertEquals(0, second);
+        assertEquals(0, productRepository.findById(saved.getId()).orElseThrow().getStockQuantity());
     }
 
     private Product product(String name, String category, Boolean published) {

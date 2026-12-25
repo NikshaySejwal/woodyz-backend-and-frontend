@@ -35,7 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain)
             throws ServletException, IOException {
-        LOG.info("JwtAuthenticationFilter: START processing {} {}", request.getMethod(), request.getRequestURI());
+        LOG.debug("JwtAuthenticationFilter: processing {} {}", request.getMethod(), request.getRequestURI());
         String jwt = getJwtFromRequest(request);
 
         if (rlsContext.isEnabled()) {
@@ -77,6 +77,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String bearerToken = request.getHeader("Authorization");
         if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
             return bearerToken.substring(7);
+        }
+        javax.servlet.http.Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (javax.servlet.http.Cookie cookie : cookies) {
+                if ("woodyz_auth".equals(cookie.getName()) && cookie.getValue() != null
+                        && !cookie.getValue().isBlank()) {
+                    return cookie.getValue();
+                }
+            }
         }
         return null;
     }

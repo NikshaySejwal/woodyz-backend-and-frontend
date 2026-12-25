@@ -131,6 +131,10 @@ export default function Products({ products, categories, initialCategory, initia
                         <img
                           src={resolveAssetUrl(product.imageUrl)}
                           alt={`WOODYZ ${product.name}`}
+                          width="400"
+                          height="400"
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                         />
                       ) : (

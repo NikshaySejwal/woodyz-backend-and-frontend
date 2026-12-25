@@ -13,6 +13,9 @@ import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -55,6 +58,12 @@ public class AuthController {
     @Autowired(required = false)
     private PasswordResetService passwordResetService;
 
+    @Value("${app.security.require-https:false}")
+    private boolean requireHttps;
+
+    @Value("${app.jwtExpirationMs:3600000}")
+    private long jwtExpirationMs;
+
     /**
      * Authenticates a user and returns a JWT token.
      * 
@@ -69,7 +78,30 @@ public class AuthController {
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         String token = jwtTokenProvider.generateToken(authentication);
-        return ResponseEntity.ok(new JwtResponse(token));
+        ResponseCookie cookie = ResponseCookie.from("woodyz_auth", token)
+                .httpOnly(true)
+                .secure(requireHttps)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(jwtExpirationMs / 1000)
+                .build();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(new JwtResponse(token));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, String>> logout() {
+        ResponseCookie cleared = ResponseCookie.from("woodyz_auth", "")
+                .httpOnly(true)
+                .secure(requireHttps)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(0)
+                .build();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                .body(Map.of("message", "Logged out"));
     }
 
     /**

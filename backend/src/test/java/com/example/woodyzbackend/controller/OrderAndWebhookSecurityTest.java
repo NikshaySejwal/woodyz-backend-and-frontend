@@ -90,6 +90,18 @@ class OrderAndWebhookSecurityTest {
     }
 
     @Test
+    void nonOwnerCannotReadAnotherUsersOrderHistory() throws Exception {
+        Order order = new Order();
+        order.setId(42L);
+        order.setUserId(99L);
+        when(orderService.getOrderById(42L)).thenReturn(order);
+        when(orderService.canAccessOrder(eq(order), any())).thenReturn(false);
+
+        mockMvc.perform(get("/api/orders/42/history").with(user("attacker").roles("USER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void regularUserCannotListAllOrders() throws Exception {
         mockMvc.perform(get("/api/orders").with(user("customer").roles("USER")))
                 .andExpect(status().isForbidden());
