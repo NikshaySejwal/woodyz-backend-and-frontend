@@ -1,0 +1,83 @@
+use chrono::Utc;
+use sqlx::PgPool;
+
+use crate::{
+    audit::{delete_expired_audit_events, delete_expired_rate_limits},
+    auth::{hash_password, Role},
+};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CleanupReport {
+    pub deleted_audit_events: u64,
+    pub deleted_rate_limits: u64,
+    pub deleted_reset_tokens: u64,
+}
+
+/// Daily maintenance job replacing Java's `@Scheduled(cron = "0 0 2 * * *")` cleanup.
+pub async fn run_daily_cleanup(
+    pool: &PgPool,
+    audit_retention_days: i64,
+) -> Result<CleanupReport, sqlx::Error> {
+    let deleted_audit_events = delete_expired_audit_events(pool, audit_retention_days).await?;
+    let deleted_rate_limits = delete_expired_rate_limits(pool).await?;
+    let token_res = sqlx::query("DELETE FROM password_reset_tokens WHERE expires_at <= $1")
+        .bind(Utc::now())
+        .execute(pool)
+        .await?;
+    Ok(CleanupReport {
+        deleted_audit_events,
+        deleted_rate_limits,
+        deleted_reset_tokens: token_res.rows_affected(),
+    })
+}
+
+/// Provisions an initial admin user from environment variables (no hardcoded passwords).
+/// Refuses short passwords (< 12 chars) and non-admin roles.
+pub async fn bootstrap_admin_from_env(pool: &PgPool) -> Result<String, String> {
+    let username = std::env::var("BOOTSTRAP_ADMIN_USERNAME")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty() && s.len() <= 120)
+        .ok_or_else(|| "BOOTSTRAP_ADMIN_USERNAME is required".to_string())?;
+    let email = std::env::var("BOOTSTRAP_ADMIN_EMAIL")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| s.contains('@') && s.len() <= 254)
+        .ok_or_else(|| "BOOTSTRAP_ADMIN_EMAIL is required".to_string())?;
+    let password = std::env::var("BOOTSTRAP_ADMIN_PASSWORD")
+        .ok()
+        .filter(|s| s.len() >= 12)
+        .ok_or_else(|| "BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters".to_string())?;
+    let role_raw =
+        std::env::var("BOOTSTRAP_ADMIN_ROLE").unwrap_or_else(|_| "SUPER_ADMIN".to_string());
+    let role = Role::parse(&role_raw)
+        .filter(|r| r.is_admin())
+        .ok_or_else(|| "BOOTSTRAP_ADMIN_ROLE must be ADMIN or SUPER_ADMIN".to_string())?;
+
+    let password_hash = hash_password(&password).map_err(|e| e.to_string())?;
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM users WHERE username = $1 OR LOWER(email) = LOWER($2))",
+    )
+    .bind(&username)
+    .bind(&email)
+    .fetch_one(pool)
+    .await
+    .map_err(|e| format!("database lookup failed: {e}"))?;
+    if exists {
+        return Err("admin user or email already exists".to_string());
+    }
+
+    sqlx::query(
+        "INSERT INTO users (username, email, password, role, email_verified, blacklisted) \
+         VALUES ($1, $2, $3, $4, TRUE, FALSE)",
+    )
+    .bind(&username)
+    .bind(&email)
+    .bind(&password_hash)
+    .bind(role.as_str())
+    .execute(pool)
+    .await
+    .map_err(|e| format!("failed to insert admin user: {e}"))?;
+
+    Ok(username)
+}

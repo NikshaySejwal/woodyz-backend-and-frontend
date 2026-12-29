@@ -18,6 +18,9 @@ pub struct AppConfig {
     pub s3_bucket: Option<String>,
     pub s3_key_prefix: String,
     pub stripe_webhook_secret: Option<String>,
+    pub company_gst_state_code: Option<String>,
+    pub company_gstin: Option<String>,
+    pub company_billing_address: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -73,6 +76,9 @@ impl AppConfig {
             s3_bucket: non_empty("S3_BUCKET"),
             s3_key_prefix: non_empty("S3_KEY_PREFIX").unwrap_or_else(|| "uploads".to_string()),
             stripe_webhook_secret: non_empty("STRIPE_WEBHOOK_SECRET"),
+            company_gst_state_code: non_empty("APP_COMPANY_GST_STATE_CODE"),
+            company_gstin: non_empty("APP_COMPANY_GSTIN"),
+            company_billing_address: non_empty("APP_COMPANY_BILLING_ADDRESS"),
         })
     }
 }
