@@ -3,29 +3,40 @@ pub mod auth;
 pub mod config;
 pub mod crypto;
 pub mod db;
+pub mod email;
 pub mod error;
 pub mod pagination;
 pub mod rate_limit;
+pub mod routes;
 pub mod security;
 pub mod state;
 
 use axum::{middleware, routing::get, Json, Router};
 use serde_json::{json, Value};
 
-pub fn build_router() -> Router {
-    let origin =
-        std::env::var("FRONTEND_ORIGIN").unwrap_or_else(|_| "https://woodyz.in".to_string());
-    let allow_localhost = matches!(
-        std::env::var("APP_CORS_ALLOW_HTTP_LOCALHOST")
-            .ok()
-            .as_deref(),
-        Some("true") | Some("1") | Some("TRUE")
-    );
-    let origin_verify = std::env::var("ORIGIN_VERIFY_SECRET")
-        .ok()
-        .filter(|v| !v.trim().is_empty());
+use crate::state::AppState;
 
-    build_router_with_options(&origin, allow_localhost, origin_verify)
+pub fn build_app_router(state: AppState) -> Router {
+    let frontend_origin = state.config.frontend_origin.clone();
+    let allow_localhost = state.config.cors_allow_http_localhost;
+    let origin_verify = state.config.origin_verify_secret.clone();
+
+    Router::new()
+        .route("/actuator/health", get(health))
+        .merge(routes::static_pages::router())
+        .merge(routes::auth::router())
+        .merge(routes::users::router())
+        .merge(routes::config::router())
+        .with_state(state)
+        .layer(middleware::from_fn_with_state(
+            origin_verify,
+            security::require_origin_verify,
+        ))
+        .layer(security::build_cors_layer(
+            &frontend_origin,
+            allow_localhost,
+        ))
+        .layer(middleware::from_fn(security::security_headers))
 }
 
 pub fn build_router_with_options(
@@ -58,7 +69,27 @@ mod tests {
         http::{header, Request, StatusCode},
     };
     use http_body_util::BodyExt;
+    use sqlx::postgres::PgPoolOptions;
     use tower::ServiceExt;
+
+    fn test_state() -> AppState {
+        let cfg = config::AppConfig {
+            jwt_secret: "0123456789abcdef0123456789abcdef0123456789abcdef".to_string(),
+            jwt_expiration_ms: 3_600_000,
+            support_encryption_key: "0123456789abcdef0123456789abcdef".to_string(),
+            frontend_origin: "https://woodyz.in".to_string(),
+            cors_allow_http_localhost: false,
+            origin_verify_secret: None,
+            commerce_enabled: false,
+            sendgrid_api_key: None,
+            email_from: "noreply@woodyz.in".to_string(),
+            audit_retention_days: 365,
+        };
+        let pool = PgPoolOptions::new()
+            .connect_lazy("postgres://unused:unused@127.0.0.1:5432/unused")
+            .unwrap();
+        AppState::new(cfg, db::DbPool::from_static(pool)).unwrap()
+    }
 
     #[tokio::test]
     async fn health_returns_up_with_security_headers() {
@@ -88,5 +119,48 @@ mod tests {
         let body = resp.into_body().collect().await.unwrap().to_bytes();
         let parsed: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(parsed["status"], "UP");
+    }
+
+    #[tokio::test]
+    async fn static_legal_pages_and_auth_guards() {
+        let app = build_app_router(test_state());
+
+        let pp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/privacy-policy")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(pp.status(), StatusCode::OK);
+
+        let tc = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/terms-and-conditions")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(tc.status(), StatusCode::OK);
+
+        for protected in ["/api/user/profile", "/api/users/profile", "/api/config"] {
+            let resp = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(protected)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "{protected}");
+        }
     }
 }

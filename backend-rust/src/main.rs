@@ -1,4 +1,4 @@
-use woodyz_backend_rust::build_router;
+use woodyz_backend_rust::{build_app_router, config::AppConfig, db::DbPool, state::AppState};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -10,7 +10,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         )
         .init();
 
-    let app = build_router();
+    let cfg = AppConfig::from_env()?;
+    let db = DbPool::from_env().await?;
+    let state = AppState::new(cfg, db)?;
+    let app = build_app_router(state);
 
     if std::env::var("AWS_LAMBDA_RUNTIME_API").is_ok() {
         lambda_http::run(app).await?;
