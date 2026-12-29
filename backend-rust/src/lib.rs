@@ -10,6 +10,7 @@ pub mod rate_limit;
 pub mod routes;
 pub mod security;
 pub mod state;
+pub mod storage;
 
 use axum::{middleware, routing::get, Json, Router};
 use serde_json::{json, Value};
@@ -27,6 +28,9 @@ pub fn build_app_router(state: AppState) -> Router {
         .merge(routes::auth::router())
         .merge(routes::users::router())
         .merge(routes::config::router())
+        .merge(routes::products::router())
+        .merge(routes::reviews::router())
+        .merge(routes::coupons::router())
         .layer(middleware::from_fn_with_state(
             state.clone(),
             audit::admin_audit_middleware,
@@ -93,6 +97,8 @@ mod tests {
             email_from: "noreply@woodyz.in".to_string(),
             audit_retention_days: 365,
             rate_limit_enabled,
+            s3_bucket: None,
+            s3_key_prefix: "uploads".to_string(),
         };
         let pool = PgPoolOptions::new()
             .connect_lazy("postgres://unused:unused@127.0.0.1:5432/unused")
@@ -158,7 +164,14 @@ mod tests {
             .unwrap();
         assert_eq!(tc.status(), StatusCode::OK);
 
-        for protected in ["/api/user/profile", "/api/users/profile", "/api/config"] {
+        for protected in [
+            "/api/user/profile",
+            "/api/users/profile",
+            "/api/config",
+            "/api/products/admin",
+            "/api/reviews/user",
+            "/api/coupons",
+        ] {
             let resp = app
                 .clone()
                 .oneshot(
@@ -171,6 +184,17 @@ mod tests {
                 .unwrap();
             assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "{protected}");
         }
+
+        let bad_upload = app
+            .oneshot(
+                Request::builder()
+                    .uri("/uploads/not-a-uuid.png")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(bad_upload.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
