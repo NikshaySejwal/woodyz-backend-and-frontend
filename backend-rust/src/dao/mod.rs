@@ -1,4 +1,6 @@
 pub mod dynamo_client;
+pub mod erp;
+pub mod manufacturing;
 pub mod models;
 pub mod storefront;
 pub mod users;

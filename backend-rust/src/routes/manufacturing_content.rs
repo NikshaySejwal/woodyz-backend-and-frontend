@@ -1,7 +1,6 @@
 use axum::{extract::State, http::HeaderMap, routing::get, Json, Router};
-use chrono::{NaiveDateTime, Utc};
+use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 
 use crate::{
     auth::{resolve_auth_user, Role},
@@ -150,13 +149,12 @@ fn validate_content(content: &ManufacturingPageContentDto) -> Result<(), ApiErro
 async fn get_public_content(
     State(state): State<AppState>,
 ) -> Result<Json<ManufacturingPageContentDto>, ApiError> {
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let published_json: Option<Option<String>> =
-        sqlx::query_scalar("SELECT published_json FROM manufacturing_page_content WHERE id = 1")
-            .fetch_optional(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-    match published_json.flatten() {
+    let published = state
+        .dao
+        .get_mfg_page_content()
+        .await?
+        .and_then(|c| c.published_json);
+    match published {
         Some(raw) => serde_json::from_str(&raw)
             .map(Json)
             .map_err(|_| ApiError::Internal),
@@ -170,28 +168,17 @@ async fn get_admin_content(
 ) -> Result<Json<ManufacturingPageContentAdminDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(CONTENT_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT draft_json, published_json, updated_by, updated_at \
-         FROM manufacturing_page_content WHERE id = 1",
-    )
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    match row {
+    match state.dao.get_mfg_page_content().await? {
         Some(r) => {
-            let draft_raw: Option<String> = r.get("draft_json");
-            let published_raw: Option<String> = r.get("published_json");
-            let content = match draft_raw {
+            let content = match r.draft_json {
                 Some(raw) => serde_json::from_str(&raw).map_err(|_| ApiError::Internal)?,
                 None => default_content(),
             };
             Ok(Json(ManufacturingPageContentAdminDto {
                 content,
-                published: published_raw.is_some(),
-                updated_by: r.get("updated_by"),
-                updated_at: r.get("updated_at"),
+                published: r.published_json.is_some(),
+                updated_by: r.updated_by,
+                updated_at: r.updated_at,
             }))
         }
         None => Ok(Json(ManufacturingPageContentAdminDto {
@@ -212,33 +199,15 @@ async fn update_content(
     actor.require_any(CONTENT_WRITE_ROLES)?;
     validate_content(&update.content)?;
     let content_json = serde_json::to_string(&update.content).map_err(|_| ApiError::Internal)?;
-    let now = Utc::now().naive_utc();
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = sqlx::query(
-        "INSERT INTO manufacturing_page_content (id, draft_json, published_json, updated_by, updated_at) \
-         VALUES (1, $1, CASE WHEN $2 THEN $1 ELSE NULL END, $3, $4) \
-         ON CONFLICT (id) DO UPDATE SET \
-           draft_json = EXCLUDED.draft_json, \
-           published_json = CASE WHEN $2 THEN EXCLUDED.draft_json ELSE manufacturing_page_content.published_json END, \
-           updated_by = EXCLUDED.updated_by, \
-           updated_at = EXCLUDED.updated_at \
-         RETURNING published_json, updated_by, updated_at",
-    )
-    .bind(&content_json)
-    .bind(update.publish)
-    .bind(&actor.username)
-    .bind(now)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    let published_raw: Option<String> = row.get("published_json");
+    let saved = state
+        .dao
+        .upsert_mfg_page_content(&content_json, update.publish, &actor.username)
+        .await?;
     Ok(Json(ManufacturingPageContentAdminDto {
         content: update.content,
-        published: published_raw.is_some(),
-        updated_by: row.get("updated_by"),
-        updated_at: row.get("updated_at"),
+        published: saved.published_json.is_some(),
+        updated_by: saved.updated_by,
+        updated_at: saved.updated_at,
     }))
 }
 

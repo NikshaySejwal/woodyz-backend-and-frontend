@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
@@ -8,11 +6,10 @@ use axum::{
 };
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use sqlx::{PgPool, Row};
 
 use crate::{
     auth::{resolve_auth_user, Role},
-    db::{is_sqlx_occ_retryable, retry_occ, DEFAULT_OCC_MAX_ATTEMPTS},
+    dao::{manufacturing::CatalogItemInput, models::MfgCatalogItemRecord},
     error::ApiError,
     state::AppState,
 };
@@ -40,6 +37,22 @@ pub struct ManufacturingCatalogItemDto {
     pub published: bool,
 }
 
+impl From<MfgCatalogItemRecord> for ManufacturingCatalogItemDto {
+    fn from(r: MfgCatalogItemRecord) -> Self {
+        Self {
+            id: Some(r.id),
+            name: Some(r.name),
+            description: Some(r.description),
+            min_order_quantity: Some(r.min_order_quantity),
+            materials: Some(r.materials),
+            base_price_min: Some(r.base_price_min),
+            base_price_max: Some(r.base_price_max),
+            lead_time: Some(r.lead_time),
+            published: r.published,
+        }
+    }
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route(
@@ -56,20 +69,7 @@ pub fn router() -> Router<AppState> {
         )
 }
 
-struct ValidatedCatalogItem {
-    name: String,
-    description: String,
-    min_order_quantity: i32,
-    materials: Vec<String>,
-    base_price_min: Decimal,
-    base_price_max: Decimal,
-    lead_time: String,
-    published: bool,
-}
-
-fn validate_catalog_item(
-    req: &ManufacturingCatalogItemDto,
-) -> Result<ValidatedCatalogItem, ApiError> {
+fn validate_catalog_item(req: &ManufacturingCatalogItemDto) -> Result<CatalogItemInput, ApiError> {
     let name = req.name.as_deref().unwrap_or("").trim().to_string();
     let description = req.description.as_deref().unwrap_or("").trim().to_string();
     let lead_time = req.lead_time.as_deref().unwrap_or("").trim().to_string();
@@ -126,7 +126,7 @@ fn validate_catalog_item(
             "Minimum base price cannot exceed maximum base price".to_string(),
         ));
     }
-    Ok(ValidatedCatalogItem {
+    Ok(CatalogItemInput {
         name,
         description,
         min_order_quantity: moq,
@@ -138,60 +138,18 @@ fn validate_catalog_item(
     })
 }
 
-async fn load_items(
-    pool: &PgPool,
-    published_only: bool,
-) -> Result<Vec<ManufacturingCatalogItemDto>, ApiError> {
-    let sql = if published_only {
-        "SELECT id, name, description, minimum_order_quantity, base_price_min, base_price_max, lead_time, published \
-         FROM manufacturing_catalog_items WHERE published = TRUE ORDER BY name ASC, id ASC"
-    } else {
-        "SELECT id, name, description, minimum_order_quantity, base_price_min, base_price_max, lead_time, published \
-         FROM manufacturing_catalog_items ORDER BY name ASC, id ASC"
-    };
-    let rows = sqlx::query(sql)
-        .fetch_all(pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-
-    let mat_rows = sqlx::query(
-        "SELECT catalog_item_id, material FROM manufacturing_catalog_materials ORDER BY catalog_item_id ASC",
-    )
-    .fetch_all(pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    let mut materials_by_id: HashMap<i64, Vec<String>> = HashMap::new();
-    for m in mat_rows {
-        let item_id: i64 = m.get("catalog_item_id");
-        let mat: String = m.get("material");
-        materials_by_id.entry(item_id).or_default().push(mat);
-    }
-
-    Ok(rows
-        .iter()
-        .map(|row| {
-            let id: i64 = row.get("id");
-            ManufacturingCatalogItemDto {
-                id: Some(id),
-                name: Some(row.get("name")),
-                description: Some(row.get("description")),
-                min_order_quantity: Some(row.get("minimum_order_quantity")),
-                materials: Some(materials_by_id.remove(&id).unwrap_or_default()),
-                base_price_min: Some(row.get("base_price_min")),
-                base_price_max: Some(row.get("base_price_max")),
-                lead_time: Some(row.get("lead_time")),
-                published: row.get("published"),
-            }
-        })
-        .collect())
-}
-
 async fn get_published_items(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<ManufacturingCatalogItemDto>>, ApiError> {
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    Ok(Json(load_items(&pool, true).await?))
+    Ok(Json(
+        state
+            .dao
+            .list_mfg_catalog_items(true)
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
 }
 
 async fn get_admin_items(
@@ -200,8 +158,15 @@ async fn get_admin_items(
 ) -> Result<Json<Vec<ManufacturingCatalogItemDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(CATALOG_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    Ok(Json(load_items(&pool, false).await?))
+    Ok(Json(
+        state
+            .dao
+            .list_mfg_catalog_items(false)
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
 }
 
 async fn create_item(
@@ -212,54 +177,8 @@ async fn create_item(
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(CATALOG_WRITE_ROLES)?;
     let item = validate_catalog_item(&req)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let id = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let id: i64 = sqlx::query_scalar(
-            "INSERT INTO manufacturing_catalog_items \
-             (name, description, minimum_order_quantity, base_price_min, base_price_max, lead_time, published) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
-        )
-        .bind(&item.name)
-        .bind(&item.description)
-        .bind(item.min_order_quantity)
-        .bind(item.base_price_min)
-        .bind(item.base_price_max)
-        .bind(&item.lead_time)
-        .bind(item.published)
-        .fetch_one(&mut *tx)
-        .await?;
-
-        for mat in &item.materials {
-            sqlx::query(
-                "INSERT INTO manufacturing_catalog_materials (catalog_item_id, material) VALUES ($1, $2)",
-            )
-            .bind(id)
-            .bind(mat)
-            .execute(&mut *tx)
-            .await?;
-        }
-        tx.commit().await?;
-        Ok::<i64, sqlx::Error>(id)
-    })
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok((
-        StatusCode::CREATED,
-        Json(ManufacturingCatalogItemDto {
-            id: Some(id),
-            name: Some(item.name),
-            description: Some(item.description),
-            min_order_quantity: Some(item.min_order_quantity),
-            materials: Some(item.materials),
-            base_price_min: Some(item.base_price_min),
-            base_price_max: Some(item.base_price_max),
-            lead_time: Some(item.lead_time),
-            published: item.published,
-        }),
-    ))
+    let created = state.dao.create_mfg_catalog_item(item).await?;
+    Ok((StatusCode::CREATED, Json(created.into())))
 }
 
 async fn update_item(
@@ -271,64 +190,12 @@ async fn update_item(
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(CATALOG_WRITE_ROLES)?;
     let item = validate_catalog_item(&req)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let found = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let res = sqlx::query(
-            "UPDATE manufacturing_catalog_items \
-             SET name = $2, description = $3, minimum_order_quantity = $4, \
-                 base_price_min = $5, base_price_max = $6, lead_time = $7, published = $8 \
-             WHERE id = $1",
-        )
-        .bind(id)
-        .bind(&item.name)
-        .bind(&item.description)
-        .bind(item.min_order_quantity)
-        .bind(item.base_price_min)
-        .bind(item.base_price_max)
-        .bind(&item.lead_time)
-        .bind(item.published)
-        .execute(&mut *tx)
-        .await?;
-        if res.rows_affected() == 0 {
-            tx.rollback().await.ok();
-            return Ok::<bool, sqlx::Error>(false);
-        }
-
-        sqlx::query("DELETE FROM manufacturing_catalog_materials WHERE catalog_item_id = $1")
-            .bind(id)
-            .execute(&mut *tx)
-            .await?;
-        for mat in &item.materials {
-            sqlx::query(
-                "INSERT INTO manufacturing_catalog_materials (catalog_item_id, material) VALUES ($1, $2)",
-            )
-            .bind(id)
-            .bind(mat)
-            .execute(&mut *tx)
-            .await?;
-        }
-        tx.commit().await?;
-        Ok(true)
-    })
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    if !found {
-        return Err(ApiError::NotFound("Catalog item not found".to_string()));
-    }
-    Ok(Json(ManufacturingCatalogItemDto {
-        id: Some(id),
-        name: Some(item.name),
-        description: Some(item.description),
-        min_order_quantity: Some(item.min_order_quantity),
-        materials: Some(item.materials),
-        base_price_min: Some(item.base_price_min),
-        base_price_max: Some(item.base_price_max),
-        lead_time: Some(item.lead_time),
-        published: item.published,
-    }))
+    let updated = state
+        .dao
+        .update_mfg_catalog_item(id, item)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Catalog item not found".to_string()))?;
+    Ok(Json(updated.into()))
 }
 
 async fn delete_item(
@@ -338,25 +205,7 @@ async fn delete_item(
 ) -> Result<StatusCode, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(CATALOG_WRITE_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let deleted = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        sqlx::query("DELETE FROM manufacturing_catalog_materials WHERE catalog_item_id = $1")
-            .bind(id)
-            .execute(&mut *tx)
-            .await?;
-        let res = sqlx::query("DELETE FROM manufacturing_catalog_items WHERE id = $1")
-            .bind(id)
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-        Ok::<bool, sqlx::Error>(res.rows_affected() > 0)
-    })
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    if !deleted {
+    if !state.dao.delete_mfg_catalog_item(id).await? {
         return Err(ApiError::NotFound("Catalog item not found".to_string()));
     }
     Ok(StatusCode::NO_CONTENT)
