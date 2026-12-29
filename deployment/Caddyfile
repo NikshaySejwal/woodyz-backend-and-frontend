@@ -1,0 +1,11 @@
+www.woodyz.in {
+	redir https://woodyz.in{uri} permanent
+}
+
+woodyz.in {
+	reverse_proxy frontend:3000
+}
+
+api.woodyz.in {
+	reverse_proxy backend:8080
+}

@@ -1,0 +1,87 @@
+# Production override for single-VM Oracle Cloud deployment.
+# Run with:
+#   docker compose --env-file .env -f docker-compose.yml -f docker-compose.oracle.yml up -d --build
+
+services:
+  db:
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    restart: unless-stopped
+    environment:
+      SPRING_REDIS_SSL: "false"
+      SPRING_REDIS_USERNAME: ""
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      APP_REQUIRE_HTTPS: "true"
+      APP_CORS_ALLOW_HTTP_LOCALHOST: "false"
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-https://woodyz.in}
+      APP_COMMERCE_ENABLED: ${APP_COMMERCE_ENABLED:-false}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    restart: unless-stopped
+    environment:
+      # Route SSR requests through Caddy so TLS matches APP_REQUIRE_HTTPS=true
+      # without relying on VCN hairpin NAT.
+      BACKEND_URL: https://api.woodyz.in
+    depends_on:
+      backend:
+        condition: service_healthy
+      caddy:
+        condition: service_started
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: woodyz-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      default:
+        aliases:
+          - api.woodyz.in
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  caddy_data:
+  caddy_config:
