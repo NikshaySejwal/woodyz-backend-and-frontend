@@ -8,15 +8,17 @@ use chrono::{NaiveDate, NaiveDateTime};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use sqlx::{PgPool, Row};
 
 use crate::{
     auth::{resolve_auth_user, Role},
-    db::{is_sqlx_occ_retryable, retry_occ, DEFAULT_OCC_MAX_ATTEMPTS},
+    dao::{
+        erp::{BillingDraftInput, BillingPaymentInput, ExpenseInput},
+        models::{BillingPaymentRecord, ExpenseRecord, MfgInvoiceRecord},
+    },
     error::ApiError,
     routes::inventory::is_valid_gst_rate,
     routes::manufacturing_ops::EstimateLineDto,
-    sequences::{fiscal_number, fiscal_year_start, ist_today, next_sequence_value},
+    sequences::ist_today,
     state::AppState,
 };
 
@@ -143,6 +145,22 @@ pub struct BillingPaymentDto {
     pub actor_username: String,
 }
 
+impl From<BillingPaymentRecord> for BillingPaymentDto {
+    fn from(r: BillingPaymentRecord) -> Self {
+        Self {
+            id: r.id,
+            invoice_id: r.invoice_id,
+            party_id: r.party_id,
+            payment_date: r.payment_date,
+            amount: r.amount,
+            method: r.method,
+            reference_no: r.reference_no,
+            notes: r.notes,
+            actor_username: r.actor_username,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExpenseDto {
@@ -156,6 +174,23 @@ pub struct ExpenseDto {
     pub reference_no: Option<String>,
     pub notes: Option<String>,
     pub actor_username: String,
+}
+
+impl From<ExpenseRecord> for ExpenseDto {
+    fn from(r: ExpenseRecord) -> Self {
+        Self {
+            id: r.id,
+            expense_date: r.expense_date,
+            category: r.category,
+            supplier_id: r.supplier_id,
+            amount: r.amount,
+            gst_amount: r.gst_amount,
+            payment_method: r.payment_method,
+            reference_no: r.reference_no,
+            notes: r.notes,
+            actor_username: r.actor_username,
+        }
+    }
 }
 
 pub fn router() -> Router<AppState> {
@@ -313,36 +348,35 @@ pub fn calculate_billing_preview(
 
 fn map_invoice(
     state: &AppState,
-    row: &sqlx::postgres::PgRow,
+    r: MfgInvoiceRecord,
 ) -> Result<BillingInvoiceResponseDto, ApiError> {
-    let raw_lines: String = row.get("line_items_json");
     let line_items: Vec<Value> =
-        serde_json::from_str(&raw_lines).map_err(|_| ApiError::Internal)?;
+        serde_json::from_str(&r.line_items_json).map_err(|_| ApiError::Internal)?;
     Ok(BillingInvoiceResponseDto {
-        id: row.get("id"),
-        invoice_number: row.get("invoice_number"),
-        doc_type: row.get("doc_type"),
-        party_id: row.get("party_id"),
-        customer_name: row.get("customer_name"),
-        customer_gstin: row.get("customer_gstin"),
-        customer_state_code: row.get("customer_state_code"),
-        billing_address: row.get("billing_address"),
-        shipping_address: row.get("shipping_address"),
-        order_id: row.get("order_id"),
-        job_id: row.get("job_id"),
-        invoice_date: row.get("invoice_date"),
+        id: r.id,
+        invoice_number: r.invoice_number,
+        doc_type: r.doc_type,
+        party_id: r.party_id,
+        customer_name: r.customer_name,
+        customer_gstin: r.customer_gstin,
+        customer_state_code: r.customer_state_code,
+        billing_address: r.billing_address,
+        shipping_address: r.shipping_address,
+        order_id: r.order_id,
+        job_id: r.job_id,
+        invoice_date: r.invoice_date,
         line_items,
-        subtotal: row.get("subtotal"),
-        discount_total: row.get("discount_total"),
-        cgst: row.get("cgst"),
-        sgst: row.get("sgst"),
-        igst: row.get("igst"),
-        total: row.get("total"),
-        amount_paid: row.get("amount_paid"),
-        balance_due: row.get("balance_due"),
-        tax_mode: row.get("tax_mode"),
-        status: row.get("status"),
-        created_at: row.get("created_at"),
+        subtotal: r.subtotal,
+        discount_total: r.discount_total,
+        cgst: r.cgst,
+        sgst: r.sgst,
+        igst: r.igst,
+        total: r.total,
+        amount_paid: r.amount_paid,
+        balance_due: r.balance_due,
+        tax_mode: r.tax_mode,
+        status: r.status,
+        created_at: r.created_at,
         company_name: COMPANY_NAME,
         company_gstin: state.config.company_gstin.clone().unwrap_or_default(),
         company_state_code: state
@@ -358,35 +392,6 @@ fn map_invoice(
     })
 }
 
-fn map_payment(row: &sqlx::postgres::PgRow) -> BillingPaymentDto {
-    BillingPaymentDto {
-        id: row.get("id"),
-        invoice_id: row.get("invoice_id"),
-        party_id: row.get("party_id"),
-        payment_date: row.get("payment_date"),
-        amount: row.get("amount"),
-        method: row.get("method"),
-        reference_no: row.get("reference_no"),
-        notes: row.get("notes"),
-        actor_username: row.get("actor_username"),
-    }
-}
-
-fn map_expense(row: &sqlx::postgres::PgRow) -> ExpenseDto {
-    ExpenseDto {
-        id: row.get("id"),
-        expense_date: row.get("expense_date"),
-        category: row.get("category"),
-        supplier_id: row.get("supplier_id"),
-        amount: row.get("amount"),
-        gst_amount: row.get("gst_amount"),
-        payment_method: row.get("payment_method"),
-        reference_no: row.get("reference_no"),
-        notes: row.get("notes"),
-        actor_username: row.get("actor_username"),
-    }
-}
-
 struct CustomerParty {
     id: i64,
     display_name: String,
@@ -396,31 +401,55 @@ struct CustomerParty {
     shipping_address: Option<String>,
 }
 
-async fn load_customer(pool: &PgPool, party_id: i64) -> Result<CustomerParty, ApiError> {
-    let row = sqlx::query(
-        "SELECT id, party_type, name, business_name, gstin, state_code, billing_address, shipping_address \
-         FROM parties WHERE id = $1",
-    )
-    .bind(party_id)
-    .fetch_optional(pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::BadRequest("Customer party not found".to_string()))?;
-    let ptype: String = row.get("party_type");
-    if ptype != "CUSTOMER" && ptype != "BOTH" {
+async fn load_customer(state: &AppState, party_id: i64) -> Result<CustomerParty, ApiError> {
+    let p = state
+        .dao
+        .get_party(party_id)
+        .await?
+        .ok_or_else(|| ApiError::BadRequest("Customer party not found".to_string()))?;
+    if p.party_type != "CUSTOMER" && p.party_type != "BOTH" {
         return Err(ApiError::BadRequest(
             "Invoice recipient must be a customer party".to_string(),
         ));
     }
-    let business_name: Option<String> = row.get("business_name");
-    let name: String = row.get("name");
     Ok(CustomerParty {
-        id: row.get("id"),
-        display_name: trim_opt(business_name.as_deref()).unwrap_or(name),
-        gstin: row.get("gstin"),
-        state_code: row.get("state_code"),
-        billing_address: row.get("billing_address"),
-        shipping_address: row.get("shipping_address"),
+        id: p.id,
+        display_name: trim_opt(p.business_name.as_deref()).unwrap_or(p.name),
+        gstin: p.gstin,
+        state_code: p.state_code,
+        billing_address: p.billing_address,
+        shipping_address: p.shipping_address,
+    })
+}
+
+fn build_draft_input(
+    party: CustomerParty,
+    totals: BillingPreviewDto,
+    invoice_date: NaiveDate,
+    estimate_id: Option<i64>,
+    order_id: Option<i64>,
+    job_id: Option<i64>,
+) -> Result<BillingDraftInput, ApiError> {
+    let line_items_json = serde_json::to_string(&totals.lines).map_err(|_| ApiError::Internal)?;
+    Ok(BillingDraftInput {
+        estimate_id,
+        party_id: party.id,
+        customer_name: party.display_name,
+        customer_gstin: party.gstin,
+        customer_state_code: party.state_code,
+        billing_address: party.billing_address,
+        shipping_address: party.shipping_address,
+        order_id,
+        job_id,
+        invoice_date,
+        tax_mode: totals.tax_mode,
+        line_items_json,
+        subtotal: totals.subtotal,
+        discount_total: totals.discount_total,
+        cgst: totals.cgst,
+        sgst: totals.sgst,
+        igst: totals.igst,
+        grand_total: totals.grand_total,
     })
 }
 
@@ -430,32 +459,11 @@ async fn billing_summary(
 ) -> Result<Json<Value>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(BILLING_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let billed: Decimal = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(total), 0) FROM manufacturing_invoices \
-         WHERE doc_type = 'INVOICE' AND status NOT IN ('DRAFT', 'CANCELLED', 'CREDIT_NOTE')",
-    )
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    let collected: Decimal = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(amount_paid), 0) FROM manufacturing_invoices WHERE doc_type = 'INVOICE'",
-    )
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    let unpaid: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM manufacturing_invoices \
-         WHERE doc_type = 'INVOICE' AND status IN ('ISSUED', 'PARTIALLY_PAID')",
-    )
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
+    let s = state.dao.billing_summary().await?;
     Ok(Json(json!({
-        "billed": round2(billed),
-        "collected": round2(collected),
-        "unpaidInvoices": unpaid,
+        "billed": s.billed,
+        "collected": s.collected,
+        "unpaidInvoices": s.unpaid_invoices,
     })))
 }
 
@@ -465,18 +473,11 @@ async fn list_invoices(
 ) -> Result<Json<Vec<BillingInvoiceResponseDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(BILLING_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, invoice_number, doc_type, party_id, customer_name, customer_gstin, \
-                customer_state_code, billing_address, shipping_address, order_id, job_id, \
-                invoice_date, line_items_json, subtotal, discount_total, cgst, sgst, igst, \
-                total, amount_paid, balance_due, tax_mode, status, created_at \
-         FROM manufacturing_invoices WHERE doc_type = 'INVOICE' ORDER BY created_at DESC, id DESC",
-    )
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    rows.iter()
+    state
+        .dao
+        .list_mfg_invoices(Some("INVOICE"))
+        .await?
+        .into_iter()
         .map(|r| map_invoice(&state, r))
         .collect::<Result<Vec<_>, _>>()
         .map(Json)
@@ -489,20 +490,12 @@ async fn get_invoice(
 ) -> Result<Json<BillingInvoiceResponseDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(BILLING_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT id, invoice_number, doc_type, party_id, customer_name, customer_gstin, \
-                customer_state_code, billing_address, shipping_address, order_id, job_id, \
-                invoice_date, line_items_json, subtotal, discount_total, cgst, sgst, igst, \
-                total, amount_paid, balance_due, tax_mode, status, created_at \
-         FROM manufacturing_invoices WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::BadRequest("Invoice not found".to_string()))?;
-    Ok(Json(map_invoice(&state, &row)?))
+    let inv = state
+        .dao
+        .get_mfg_invoice(id)
+        .await?
+        .ok_or_else(|| ApiError::BadRequest("Invoice not found".to_string()))?;
+    Ok(Json(map_invoice(&state, inv)?))
 }
 
 async fn preview(
@@ -519,8 +512,7 @@ async fn preview(
     let lines = req
         .lines
         .ok_or_else(|| ApiError::BadRequest("lines cannot be empty".to_string()))?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let party = load_customer(&pool, party_id).await?;
+    let party = load_customer(&state, party_id).await?;
     Ok(Json(calculate_billing_preview(
         company_sc,
         party.state_code.as_deref().unwrap_or(""),
@@ -543,59 +535,15 @@ async fn create_draft(
         .lines
         .ok_or_else(|| ApiError::BadRequest("lines cannot be empty".to_string()))?;
     let inv_date = req.invoice_date.unwrap_or_else(ist_today);
-    let seq_key = format!("INV-{}", fiscal_year_start(inv_date));
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let party = load_customer(&pool, party_id).await?;
+    let party = load_customer(&state, party_id).await?;
     let totals = calculate_billing_preview(
         company_sc,
         party.state_code.as_deref().unwrap_or(""),
         &lines,
     )?;
-    let lines_json = serde_json::to_string(&totals.lines).map_err(|_| ApiError::Internal)?;
-
-    let row = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let seq = next_sequence_value(&mut tx, &seq_key).await?;
-        let inv_num = fiscal_number("INV", inv_date, seq);
-        let row = sqlx::query(
-            "INSERT INTO manufacturing_invoices \
-             (invoice_number, doc_type, party_id, customer_name, customer_gstin, customer_state_code, \
-              billing_address, shipping_address, order_id, job_id, invoice_date, tax_mode, \
-              line_items_json, subtotal, discount_total, cgst, sgst, igst, total, amount_paid, \
-              balance_due, status) \
-             VALUES ($1,'INVOICE',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,0,$18,'DRAFT') \
-             RETURNING id, invoice_number, doc_type, party_id, customer_name, customer_gstin, \
-                       customer_state_code, billing_address, shipping_address, order_id, job_id, \
-                       invoice_date, line_items_json, subtotal, discount_total, cgst, sgst, igst, \
-                       total, amount_paid, balance_due, tax_mode, status, created_at",
-        )
-        .bind(&inv_num)
-        .bind(party.id)
-        .bind(&party.display_name)
-        .bind(party.gstin.as_deref())
-        .bind(party.state_code.as_deref())
-        .bind(party.billing_address.as_deref())
-        .bind(party.shipping_address.as_deref())
-        .bind(req.order_id)
-        .bind(req.job_id)
-        .bind(inv_date)
-        .bind(&totals.tax_mode)
-        .bind(&lines_json)
-        .bind(totals.subtotal)
-        .bind(totals.discount_total)
-        .bind(totals.cgst)
-        .bind(totals.sgst)
-        .bind(totals.igst)
-        .bind(totals.grand_total)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<sqlx::postgres::PgRow, sqlx::Error>(row)
-    })
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok((StatusCode::CREATED, Json(map_invoice(&state, &row)?)))
+    let input = build_draft_input(party, totals, inv_date, None, req.order_id, req.job_id)?;
+    let inv = state.dao.create_billing_draft(input).await?;
+    Ok((StatusCode::CREATED, Json(map_invoice(&state, inv)?)))
 }
 
 async fn update_draft(
@@ -613,76 +561,16 @@ async fn update_draft(
     let lines = req
         .lines
         .ok_or_else(|| ApiError::BadRequest("lines cannot be empty".to_string()))?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let party = load_customer(&pool, party_id).await?;
+    let party = load_customer(&state, party_id).await?;
     let totals = calculate_billing_preview(
         company_sc,
         party.state_code.as_deref().unwrap_or(""),
         &lines,
     )?;
-    let lines_json = serde_json::to_string(&totals.lines).map_err(|_| ApiError::Internal)?;
     let inv_date = req.invoice_date.unwrap_or_else(ist_today);
-
-    let row = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let existing = sqlx::query(
-            "SELECT doc_type, status, amount_paid FROM manufacturing_invoices WHERE id = $1",
-        )
-        .bind(id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        let Some(ex) = existing else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest("Invoice not found".to_string())));
-        };
-        let doc_type: String = ex.get("doc_type");
-        let status: String = ex.get("status");
-        if doc_type != "INVOICE" || status != "DRAFT" {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Only draft invoices can be edited or issued".to_string(),
-            )));
-        }
-        let amount_paid: Decimal = ex.get("amount_paid");
-        let updated = sqlx::query(
-            "UPDATE manufacturing_invoices SET party_id=$2, customer_name=$3, customer_gstin=$4, \
-             customer_state_code=$5, billing_address=$6, shipping_address=$7, order_id=$8, \
-             job_id=$9, invoice_date=$10, tax_mode=$11, line_items_json=$12, subtotal=$13, \
-             discount_total=$14, cgst=$15, sgst=$16, igst=$17, total=$18, balance_due=$19 \
-             WHERE id = $1 \
-             RETURNING id, invoice_number, doc_type, party_id, customer_name, customer_gstin, \
-                       customer_state_code, billing_address, shipping_address, order_id, job_id, \
-                       invoice_date, line_items_json, subtotal, discount_total, cgst, sgst, igst, \
-                       total, amount_paid, balance_due, tax_mode, status, created_at",
-        )
-        .bind(id)
-        .bind(party.id)
-        .bind(&party.display_name)
-        .bind(party.gstin.as_deref())
-        .bind(party.state_code.as_deref())
-        .bind(party.billing_address.as_deref())
-        .bind(party.shipping_address.as_deref())
-        .bind(req.order_id)
-        .bind(req.job_id)
-        .bind(inv_date)
-        .bind(&totals.tax_mode)
-        .bind(&lines_json)
-        .bind(totals.subtotal)
-        .bind(totals.discount_total)
-        .bind(totals.cgst)
-        .bind(totals.sgst)
-        .bind(totals.igst)
-        .bind(totals.grand_total)
-        .bind(round2(totals.grand_total - amount_paid))
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<sqlx::postgres::PgRow, ApiError>, sqlx::Error>(Ok(updated))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(map_invoice(&state, &row)?))
+    let input = build_draft_input(party, totals, inv_date, None, req.order_id, req.job_id)?;
+    let inv = state.dao.update_billing_draft(id, input).await?;
+    Ok(Json(map_invoice(&state, inv)?))
 }
 
 async fn convert_estimate(
@@ -697,128 +585,51 @@ async fn convert_estimate(
     let party_id = req
         .party_id
         .ok_or_else(|| ApiError::BadRequest("partyId is required".to_string()))?;
-    let today = ist_today();
-    let seq_key = format!("INV-{}", fiscal_year_start(today));
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let party = load_customer(&pool, party_id).await?;
-
-    let row = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let est = sqlx::query(
-            "SELECT status, customer_gstin, line_items_json FROM manufacturing_estimates WHERE id = $1",
-        )
-        .bind(estimate_id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        let Some(est) = est else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest("Estimate not found".to_string())));
-        };
-        let status: String = est.get("status");
-        let has_inv: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM manufacturing_invoices WHERE estimate_id = $1)",
-        )
-        .bind(estimate_id)
-        .fetch_one(&mut *tx)
-        .await?;
-        if (status != "ACCEPTED" && status != "CONVERTED_TO_JOB") || has_inv {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Only accepted estimates without an existing invoice can be converted".to_string(),
-            )));
+    let party = load_customer(&state, party_id).await?;
+    let (est, has_inv, job_id) = state.dao.get_estimate_for_conversion(estimate_id).await?;
+    if (est.status != "ACCEPTED" && est.status != "CONVERTED_TO_JOB") || has_inv {
+        return Err(ApiError::BadRequest(
+            "Only accepted estimates without an existing invoice can be converted".to_string(),
+        ));
+    }
+    if let Some(ref eg) = est.customer_gstin {
+        if !eg.trim().is_empty()
+            && !party
+                .gstin
+                .as_deref()
+                .map(|pg| pg.eq_ignore_ascii_case(eg))
+                .unwrap_or(false)
+        {
+            return Err(ApiError::BadRequest(
+                "Selected party GSTIN does not match the estimate".to_string(),
+            ));
         }
-        let est_gstin: Option<String> = est.get("customer_gstin");
-        if let Some(ref eg) = est_gstin {
-            if !eg.trim().is_empty()
-                && !party
-                    .gstin
-                    .as_deref()
-                    .map(|pg| pg.eq_ignore_ascii_case(eg))
-                    .unwrap_or(false)
-            {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Selected party GSTIN does not match the estimate".to_string(),
-                )));
-            }
-        }
-        let raw_items: String = est.get("line_items_json");
-        let est_lines: Vec<EstimateLineDto> =
-            serde_json::from_str(&raw_items).map_err(|_| sqlx::Error::Protocol("invalid estimate JSON".into()))?;
-        let billing_lines: Vec<BillingLineDto> = est_lines
-            .into_iter()
-            .map(|l| BillingLineDto {
-                description: l.description,
-                hsn_sac: l.hsn_sac,
-                quantity: l.quantity,
-                unit_price: l.rate,
-                discount_amount: Decimal::ZERO,
-                tax_rate_percent: l.gst_rate,
-                taxable_amount: None,
-                cgst_amount: None,
-                sgst_amount: None,
-                igst_amount: None,
-            })
-            .collect();
-        let totals = match calculate_billing_preview(
-            company_sc,
-            party.state_code.as_deref().unwrap_or(""),
-            &billing_lines,
-        ) {
-            Ok(t) => t,
-            Err(e) => {
-                tx.rollback().await.ok();
-                return Ok(Err(e));
-            }
-        };
-        let lines_json = serde_json::to_string(&totals.lines)
-            .map_err(|_| sqlx::Error::Protocol("serialize error".into()))?;
-        let job_id: Option<i64> =
-            sqlx::query_scalar("SELECT id FROM manufacturing_jobs WHERE estimate_id = $1")
-                .bind(estimate_id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        let seq = next_sequence_value(&mut tx, &seq_key).await?;
-        let inv_num = fiscal_number("INV", today, seq);
-        let inserted = sqlx::query(
-            "INSERT INTO manufacturing_invoices \
-             (invoice_number, estimate_id, doc_type, party_id, customer_name, customer_gstin, \
-              customer_state_code, billing_address, shipping_address, job_id, invoice_date, \
-              tax_mode, line_items_json, subtotal, discount_total, cgst, sgst, igst, total, \
-              amount_paid, balance_due, status) \
-             VALUES ($1,$2,'INVOICE',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,0,$18,'DRAFT') \
-             RETURNING id, invoice_number, doc_type, party_id, customer_name, customer_gstin, \
-                       customer_state_code, billing_address, shipping_address, order_id, job_id, \
-                       invoice_date, line_items_json, subtotal, discount_total, cgst, sgst, igst, \
-                       total, amount_paid, balance_due, tax_mode, status, created_at",
-        )
-        .bind(&inv_num)
-        .bind(estimate_id)
-        .bind(party.id)
-        .bind(&party.display_name)
-        .bind(party.gstin.as_deref())
-        .bind(party.state_code.as_deref())
-        .bind(party.billing_address.as_deref())
-        .bind(party.shipping_address.as_deref())
-        .bind(job_id)
-        .bind(today)
-        .bind(&totals.tax_mode)
-        .bind(&lines_json)
-        .bind(totals.subtotal)
-        .bind(totals.discount_total)
-        .bind(totals.cgst)
-        .bind(totals.sgst)
-        .bind(totals.igst)
-        .bind(totals.grand_total)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<sqlx::postgres::PgRow, ApiError>, sqlx::Error>(Ok(inserted))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok((StatusCode::CREATED, Json(map_invoice(&state, &row)?)))
+    }
+    let est_lines: Vec<EstimateLineDto> =
+        serde_json::from_str(&est.line_items_json).map_err(|_| ApiError::Internal)?;
+    let billing_lines: Vec<BillingLineDto> = est_lines
+        .into_iter()
+        .map(|l| BillingLineDto {
+            description: l.description,
+            hsn_sac: l.hsn_sac,
+            quantity: l.quantity,
+            unit_price: l.rate,
+            discount_amount: Decimal::ZERO,
+            tax_rate_percent: l.gst_rate,
+            taxable_amount: None,
+            cgst_amount: None,
+            sgst_amount: None,
+            igst_amount: None,
+        })
+        .collect();
+    let totals = calculate_billing_preview(
+        company_sc,
+        party.state_code.as_deref().unwrap_or(""),
+        &billing_lines,
+    )?;
+    let input = build_draft_input(party, totals, ist_today(), Some(estimate_id), None, job_id)?;
+    let inv = state.dao.create_billing_draft(input).await?;
+    Ok((StatusCode::CREATED, Json(map_invoice(&state, inv)?)))
 }
 
 async fn issue_invoice(
@@ -829,80 +640,8 @@ async fn issue_invoice(
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(BILLING_WRITE_ROLES)?;
     let _ = require_company_gst(&state)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let ex = sqlx::query(
-            "SELECT doc_type, status, party_id, customer_state_code, estimate_id, total, amount_paid \
-             FROM manufacturing_invoices WHERE id = $1",
-        )
-        .bind(id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        let Some(ex) = ex else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest("Invoice not found".to_string())));
-        };
-        let doc_type: String = ex.get("doc_type");
-        let status: String = ex.get("status");
-        if doc_type != "INVOICE" || status != "DRAFT" {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Only draft invoices can be edited or issued".to_string(),
-            )));
-        }
-        let party_id: Option<i64> = ex.get("party_id");
-        let state_code: Option<String> = ex.get("customer_state_code");
-        if party_id.is_none() || state_code.is_none() {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Invoice customer must have a GST state code".to_string(),
-            )));
-        }
-        let total: Decimal = ex.get("total");
-        let amount_paid: Decimal = ex.get("amount_paid");
-        let updated = sqlx::query(
-            "UPDATE manufacturing_invoices SET status = 'ISSUED', balance_due = $2 WHERE id = $1 \
-             RETURNING id, invoice_number, doc_type, party_id, customer_name, customer_gstin, \
-                       customer_state_code, billing_address, shipping_address, order_id, job_id, \
-                       invoice_date, line_items_json, subtotal, discount_total, cgst, sgst, igst, \
-                       total, amount_paid, balance_due, tax_mode, status, created_at",
-        )
-        .bind(id)
-        .bind(round2(total - amount_paid))
-        .fetch_one(&mut *tx)
-        .await?;
-
-        if let Some(estimate_id) = ex.get::<Option<i64>, _>("estimate_id") {
-            let has_job: bool = sqlx::query_scalar(
-                "SELECT EXISTS(SELECT 1 FROM manufacturing_jobs WHERE estimate_id = $1)",
-            )
-            .bind(estimate_id)
-            .fetch_one(&mut *tx)
-            .await?;
-            let est_status = if has_job { "JOB_AND_INVOICED" } else { "INVOICED" };
-            let quote_id: Option<i64> = sqlx::query_scalar(
-                "UPDATE manufacturing_estimates SET status = $2 WHERE id = $1 RETURNING quote_id",
-            )
-            .bind(estimate_id)
-            .bind(est_status)
-            .fetch_optional(&mut *tx)
-            .await?;
-            if let Some(qid) = quote_id {
-                sqlx::query("UPDATE manufacturing_quote_requests SET status = 'WON' WHERE id = $1")
-                    .bind(qid)
-                    .execute(&mut *tx)
-                    .await?;
-            }
-        }
-        tx.commit().await?;
-        Ok::<Result<sqlx::postgres::PgRow, ApiError>, sqlx::Error>(Ok(updated))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(map_invoice(&state, &row)?))
+    let inv = state.dao.issue_billing_invoice(id).await?;
+    Ok(Json(map_invoice(&state, inv)?))
 }
 
 async fn update_invoice_status(
@@ -919,48 +658,8 @@ async fn update_invoice_status(
         .unwrap_or("")
         .trim()
         .to_ascii_uppercase();
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let ex =
-            sqlx::query("SELECT status, amount_paid FROM manufacturing_invoices WHERE id = $1")
-                .bind(id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        let Some(ex) = ex else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest("Invoice not found".to_string())));
-        };
-        let cur: String = ex.get("status");
-        let paid: Decimal = ex.get("amount_paid");
-        let valid = (cur == "DRAFT" && next == "CANCELLED")
-            || (matches!(cur.as_str(), "ISSUED" | "PARTIALLY_PAID" | "PAID")
-                && matches!(next.as_str(), "CANCELLED" | "CREDIT_NOTE"));
-        if !valid || (next == "CANCELLED" && paid > Decimal::ZERO) {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Invalid invoice status transition".to_string(),
-            )));
-        }
-        let updated = sqlx::query(
-            "UPDATE manufacturing_invoices SET status = $2 WHERE id = $1 \
-             RETURNING id, invoice_number, doc_type, party_id, customer_name, customer_gstin, \
-                       customer_state_code, billing_address, shipping_address, order_id, job_id, \
-                       invoice_date, line_items_json, subtotal, discount_total, cgst, sgst, igst, \
-                       total, amount_paid, balance_due, tax_mode, status, created_at",
-        )
-        .bind(id)
-        .bind(&next)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<sqlx::postgres::PgRow, ApiError>, sqlx::Error>(Ok(updated))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(map_invoice(&state, &row)?))
+    let inv = state.dao.update_billing_invoice_status(id, &next).await?;
+    Ok(Json(map_invoice(&state, inv)?))
 }
 
 async fn record_payment(
@@ -988,79 +687,19 @@ async fn record_payment(
     if !is_valid_payment_method(&method) {
         return Err(ApiError::BadRequest("Invalid payment method".to_string()));
     }
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let payment = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let ex = sqlx::query(
-            "SELECT status, party_id, total, amount_paid, balance_due \
-             FROM manufacturing_invoices WHERE id = $1",
-        )
-        .bind(invoice_id)
-        .fetch_optional(&mut *tx)
+    let pay = state
+        .dao
+        .record_billing_payment(BillingPaymentInput {
+            invoice_id,
+            payment_date,
+            amount,
+            method,
+            reference_no: trim_opt(req.reference_no.as_deref()),
+            notes: trim_opt(req.notes.as_deref()),
+            actor_username: actor.username,
+        })
         .await?;
-        let Some(ex) = ex else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest("Invoice not found".to_string())));
-        };
-        let status: String = ex.get("status");
-        if status != "ISSUED" && status != "PARTIALLY_PAID" {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Payments can only be recorded against issued, unpaid invoices".to_string(),
-            )));
-        }
-        let balance_due: Decimal = ex.get("balance_due");
-        if amount > balance_due {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Payment amount exceeds invoice balance".to_string(),
-            )));
-        }
-        let party_id: Option<i64> = ex.get("party_id");
-        let total: Decimal = ex.get("total");
-        let old_paid: Decimal = ex.get("amount_paid");
-        let new_paid = round2(old_paid + amount);
-        let new_balance = round2(total - new_paid);
-        let new_status = if new_balance == Decimal::ZERO {
-            "PAID"
-        } else {
-            "PARTIALLY_PAID"
-        };
-
-        sqlx::query(
-            "UPDATE manufacturing_invoices SET amount_paid = $2, balance_due = $3, status = $4 WHERE id = $1",
-        )
-        .bind(invoice_id)
-        .bind(new_paid)
-        .bind(new_balance)
-        .bind(new_status)
-        .execute(&mut *tx)
-        .await?;
-
-        let pay_row = sqlx::query(
-            "INSERT INTO billing_payments \
-             (invoice_id, party_id, payment_date, amount, method, reference_no, notes, actor_username) \
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8) \
-             RETURNING id, invoice_id, party_id, payment_date, amount, method, reference_no, notes, actor_username",
-        )
-        .bind(invoice_id)
-        .bind(party_id)
-        .bind(payment_date)
-        .bind(amount)
-        .bind(&method)
-        .bind(trim_opt(req.reference_no.as_deref()))
-        .bind(trim_opt(req.notes.as_deref()))
-        .bind(&actor.username)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<BillingPaymentDto, ApiError>, sqlx::Error>(Ok(map_payment(&pay_row)))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok((StatusCode::CREATED, Json(payment)))
+    Ok((StatusCode::CREATED, Json(pay.into())))
 }
 
 async fn list_payments(
@@ -1069,15 +708,15 @@ async fn list_payments(
 ) -> Result<Json<Vec<BillingPaymentDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(BILLING_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, invoice_id, party_id, payment_date, amount, method, reference_no, notes, actor_username \
-         FROM billing_payments ORDER BY payment_date DESC, id DESC",
-    )
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(Json(rows.iter().map(map_payment).collect()))
+    Ok(Json(
+        state
+            .dao
+            .list_billing_payments(None)
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
 }
 
 async fn list_invoice_payments(
@@ -1087,16 +726,15 @@ async fn list_invoice_payments(
 ) -> Result<Json<Vec<BillingPaymentDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(BILLING_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, invoice_id, party_id, payment_date, amount, method, reference_no, notes, actor_username \
-         FROM billing_payments WHERE invoice_id = $1 ORDER BY payment_date DESC, id DESC",
-    )
-    .bind(id)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(Json(rows.iter().map(map_payment).collect()))
+    Ok(Json(
+        state
+            .dao
+            .list_billing_payments(Some(id))
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
 }
 
 async fn list_expenses(
@@ -1105,16 +743,15 @@ async fn list_expenses(
 ) -> Result<Json<Vec<ExpenseDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(BILLING_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, expense_date, category, supplier_id, amount, gst_amount, payment_method, \
-                reference_no, notes, actor_username \
-         FROM business_expenses ORDER BY expense_date DESC, id DESC",
-    )
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(Json(rows.iter().map(map_expense).collect()))
+    Ok(Json(
+        state
+            .dao
+            .list_expenses()
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
 }
 
 async fn create_expense(
@@ -1148,46 +785,21 @@ async fn create_expense(
     if !is_valid_payment_method(&method) {
         return Err(ApiError::BadRequest("Invalid payment method".to_string()));
     }
-
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    if let Some(sid) = req.supplier_id {
-        let ptype: Option<String> =
-            sqlx::query_scalar("SELECT party_type FROM parties WHERE id = $1")
-                .bind(sid)
-                .fetch_optional(&pool)
-                .await
-                .map_err(|_| ApiError::Internal)?;
-        match ptype.as_deref() {
-            Some("SUPPLIER") | Some("BOTH") => {}
-            _ => {
-                return Err(ApiError::BadRequest(
-                    "Expense supplier must be a supplier party".to_string(),
-                ));
-            }
-        }
-    }
-
-    let row = sqlx::query(
-        "INSERT INTO business_expenses \
-         (expense_date, category, supplier_id, amount, gst_amount, payment_method, reference_no, notes, actor_username) \
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) \
-         RETURNING id, expense_date, category, supplier_id, amount, gst_amount, payment_method, \
-                   reference_no, notes, actor_username",
-    )
-    .bind(expense_date)
-    .bind(&category)
-    .bind(req.supplier_id)
-    .bind(amount)
-    .bind(gst_amount)
-    .bind(&method)
-    .bind(trim_opt(req.reference_no.as_deref()))
-    .bind(trim_opt(req.notes.as_deref()))
-    .bind(&actor.username)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok((StatusCode::CREATED, Json(map_expense(&row))))
+    let exp = state
+        .dao
+        .create_expense(ExpenseInput {
+            expense_date,
+            category,
+            supplier_id: req.supplier_id,
+            amount,
+            gst_amount,
+            payment_method: method,
+            reference_no: trim_opt(req.reference_no.as_deref()),
+            notes: trim_opt(req.notes.as_deref()),
+            actor_username: actor.username,
+        })
+        .await?;
+    Ok((StatusCode::CREATED, Json(exp.into())))
 }
 
 #[cfg(test)]
@@ -1200,9 +812,9 @@ mod tests {
             description: "Custom Desk".to_string(),
             hsn_sac: Some("9403".to_string()),
             quantity: Decimal::from(2),
-            unit_price: Decimal::new(100000, 2), // 1000.00 each -> 2000.00
-            discount_amount: Decimal::new(10000, 2), // 100.00 -> taxable 1900.00
-            tax_rate_percent: Decimal::from(18), // tax 342.00
+            unit_price: Decimal::new(100000, 2),
+            discount_amount: Decimal::new(10000, 2),
+            tax_rate_percent: Decimal::from(18),
             taxable_amount: None,
             cgst_amount: None,
             sgst_amount: None,

@@ -148,6 +148,14 @@ impl DynamoClient {
         pk: &str,
         sk: &str,
     ) -> Result<Option<T>, DynamoError> {
+        Ok(self.get_json_raw(pk, sk).await?.map(|(v, _)| v))
+    }
+
+    pub async fn get_json_raw<T: DeserializeOwned>(
+        &self,
+        pk: &str,
+        sk: &str,
+    ) -> Result<Option<(T, String)>, DynamoError> {
         let (table, client) = self.client().await?;
         let out = client
             .get_item()
@@ -158,7 +166,16 @@ impl DynamoClient {
             .await
             .map_err(|e| DynamoError::Sdk(e.to_string()))?;
         match out.item() {
-            Some(item) => decode_item(item).map(Some),
+            Some(item) => {
+                let raw = item
+                    .get(ATTR_DATA)
+                    .and_then(|v| v.as_s().ok())
+                    .ok_or_else(|| DynamoError::Serde("missing data attribute".to_string()))?
+                    .to_string();
+                let val =
+                    serde_json::from_str(&raw).map_err(|e| DynamoError::Serde(e.to_string()))?;
+                Ok(Some((val, raw)))
+            }
             None => Ok(None),
         }
     }
@@ -455,6 +472,28 @@ impl DynamoClient {
             builder = builder.condition_expression("attribute_not_exists(PK)");
         }
         let put = builder
+            .build()
+            .map_err(|e| DynamoError::Sdk(e.to_string()))?;
+        Ok(TransactWriteItem::builder().put(put).build())
+    }
+
+    pub fn tx_put_json_cas<T: Serialize>(
+        &self,
+        pk: &str,
+        sk: &str,
+        gsi1: Option<(&str, &str)>,
+        ttl_epoch: Option<i64>,
+        value: &T,
+        expected_raw: &str,
+    ) -> Result<TransactWriteItem, DynamoError> {
+        let table = self.table_name()?;
+        let item = encode_item(pk, sk, gsi1, ttl_epoch, value)?;
+        let put = Put::builder()
+            .table_name(table)
+            .set_item(Some(item))
+            .condition_expression("#d = :prev")
+            .expression_attribute_names("#d", ATTR_DATA)
+            .expression_attribute_values(":prev", s(expected_raw))
             .build()
             .map_err(|e| DynamoError::Sdk(e.to_string()))?;
         Ok(TransactWriteItem::builder().put(put).build())

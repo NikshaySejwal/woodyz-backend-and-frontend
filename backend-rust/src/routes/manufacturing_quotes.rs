@@ -6,10 +6,10 @@ use axum::{
 };
 use chrono::{NaiveDate, NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 
 use crate::{
     auth::{resolve_auth_user, Role},
+    dao::{manufacturing::NewQuoteInput, models::MfgQuoteRecord},
     error::ApiError,
     state::AppState,
 };
@@ -82,6 +82,29 @@ pub struct QuoteResponseDto {
     pub internal_notes: Option<String>,
 }
 
+impl From<MfgQuoteRecord> for QuoteResponseDto {
+    fn from(r: MfgQuoteRecord) -> Self {
+        Self {
+            id: r.id,
+            name: r.name,
+            email: r.email,
+            phone: r.phone,
+            company: r.company,
+            product_type: r.product_type,
+            quantity: r.quantity,
+            required_delivery_date: r.required_delivery_date,
+            material_preference: r.material_preference,
+            process_preference: r.process_preference,
+            message: r.message,
+            status: r.status,
+            created_at: r.created_at,
+            assigned_owner: r.assigned_owner,
+            next_follow_up_date: r.next_follow_up_date,
+            internal_notes: r.internal_notes,
+        }
+    }
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/manufacturing/quotes", post(create_public_quote))
@@ -97,27 +120,6 @@ pub fn router() -> Router<AppState> {
             "/api/admin/manufacturing/quotes/{id}",
             put(update_admin_quote),
         )
-}
-
-fn map_quote(row: &sqlx::postgres::PgRow) -> QuoteResponseDto {
-    QuoteResponseDto {
-        id: row.get("id"),
-        name: row.get("name"),
-        email: row.get("email"),
-        phone: row.get("phone"),
-        company: row.get("company"),
-        product_type: row.get("product_type"),
-        quantity: row.get("quantity"),
-        required_delivery_date: row.get("required_delivery_date"),
-        material_preference: row.get("material_preference"),
-        process_preference: row.get("process_preference"),
-        message: row.get("message"),
-        status: row.get("status"),
-        created_at: row.get("created_at"),
-        assigned_owner: row.get("assigned_owner"),
-        next_follow_up_date: row.get("next_follow_up_date"),
-        internal_notes: row.get("internal_notes"),
-    }
 }
 
 fn trim_non_empty(raw: Option<&str>) -> Option<String> {
@@ -162,20 +164,7 @@ pub fn is_valid_quote_transition(current: &str, next: &str) -> bool {
     next_idx == cur_idx || next_idx == cur_idx + 1
 }
 
-struct ValidatedQuote {
-    name: String,
-    email: String,
-    phone: String,
-    company: Option<String>,
-    product_type: String,
-    quantity: i32,
-    required_delivery_date: Option<NaiveDate>,
-    material_preference: Option<String>,
-    process_preference: Option<String>,
-    message: String,
-}
-
-fn validate_quote(req: &QuoteCreateRequest, today: NaiveDate) -> Result<ValidatedQuote, ApiError> {
+fn validate_quote(req: &QuoteCreateRequest, today: NaiveDate) -> Result<NewQuoteInput, ApiError> {
     let name = trim_non_empty(req.name.as_deref())
         .filter(|s| s.len() <= 120)
         .ok_or_else(|| ApiError::BadRequest("name is required (max 120 chars)".to_string()))?;
@@ -227,7 +216,7 @@ fn validate_quote(req: &QuoteCreateRequest, today: NaiveDate) -> Result<Validate
         .filter(|s| (10..=5000).contains(&s.len()))
         .ok_or_else(|| ApiError::BadRequest("message must be 10 to 5000 characters".to_string()))?;
 
-    Ok(ValidatedQuote {
+    Ok(NewQuoteInput {
         name,
         email,
         phone,
@@ -246,44 +235,17 @@ async fn insert_quote(
     req: &QuoteCreateRequest,
 ) -> Result<QuoteResponseDto, ApiError> {
     let q = validate_quote(req, Utc::now().date_naive())?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "INSERT INTO manufacturing_quote_requests \
-         (name, email, phone, company, product_type, quantity, required_delivery_date, \
-          material_preference, process_preference, message, status) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'NEW') \
-         RETURNING id, name, email, phone, company, product_type, quantity, required_delivery_date, \
-                   material_preference, process_preference, message, status, created_at, \
-                   assigned_owner, next_follow_up_date, internal_notes",
-    )
-    .bind(&q.name)
-    .bind(&q.email)
-    .bind(&q.phone)
-    .bind(q.company.as_deref())
-    .bind(&q.product_type)
-    .bind(q.quantity)
-    .bind(q.required_delivery_date)
-    .bind(q.material_preference.as_deref())
-    .bind(q.process_preference.as_deref())
-    .bind(&q.message)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(map_quote(&row))
+    Ok(state.dao.create_mfg_quote(q).await?.into())
 }
 
 async fn fetch_latest_quotes(state: &AppState) -> Result<Vec<QuoteResponseDto>, ApiError> {
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, name, email, phone, company, product_type, quantity, required_delivery_date, \
-                material_preference, process_preference, message, status, created_at, \
-                assigned_owner, next_follow_up_date, internal_notes \
-         FROM manufacturing_quote_requests ORDER BY created_at DESC, id DESC LIMIT 50",
-    )
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(rows.iter().map(map_quote).collect())
+    Ok(state
+        .dao
+        .list_latest_mfg_quotes(50)
+        .await?
+        .into_iter()
+        .map(Into::into)
+        .collect())
 }
 
 async fn create_public_quote(
@@ -354,31 +316,22 @@ async fn update_admin_quote(
         ));
     }
 
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let current_status: Option<String> =
-        sqlx::query_scalar("SELECT status FROM manufacturing_quote_requests WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-    let Some(current) = current_status else {
-        return Err(ApiError::NotFound("Quote not found".to_string()));
-    };
-    if !is_valid_quote_transition(&current, &next_status) {
+    let current = state
+        .dao
+        .get_mfg_quote(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Quote not found".to_string()))?;
+    if !is_valid_quote_transition(&current.status, &next_status) {
         return Err(ApiError::BadRequest(
             "Invalid quote status transition".to_string(),
         ));
     }
     if let Some(assignee_name) = owner.as_deref() {
-        let role_str: Option<String> =
-            sqlx::query_scalar("SELECT role FROM users WHERE username = $1")
-                .bind(assignee_name)
-                .fetch_optional(&pool)
-                .await
-                .map_err(|_| ApiError::Internal)?;
-        let valid_assignee = role_str
-            .as_deref()
-            .and_then(Role::parse)
+        let valid_assignee = state
+            .dao
+            .find_user_by_username(assignee_name)
+            .await?
+            .and_then(|u| Role::parse(&u.role))
             .map(|r| r.has_any(QUOTE_WRITE_ROLES))
             .unwrap_or(false);
         if !valid_assignee {
@@ -388,24 +341,17 @@ async fn update_admin_quote(
         }
     }
 
-    let row = sqlx::query(
-        "UPDATE manufacturing_quote_requests \
-         SET status = $2, assigned_owner = $3, next_follow_up_date = $4, internal_notes = $5 \
-         WHERE id = $1 \
-         RETURNING id, name, email, phone, company, product_type, quantity, required_delivery_date, \
-                   material_preference, process_preference, message, status, created_at, \
-                   assigned_owner, next_follow_up_date, internal_notes",
-    )
-    .bind(id)
-    .bind(&next_status)
-    .bind(owner.as_deref())
-    .bind(update.next_follow_up_date)
-    .bind(notes.as_deref())
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok(Json(map_quote(&row)))
+    let updated = state
+        .dao
+        .update_mfg_quote(
+            id,
+            &next_status,
+            owner.as_deref(),
+            update.next_follow_up_date,
+            notes.as_deref(),
+        )
+        .await?;
+    Ok(Json(updated.into()))
 }
 
 #[cfg(test)]

@@ -1,22 +1,21 @@
-use std::collections::HashSet;
-
 use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
     routing::{get, post, put},
     Json, Router,
 };
-use chrono::{Datelike, NaiveDate, NaiveDateTime, Utc};
+use chrono::{NaiveDate, NaiveDateTime};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use sqlx::{PgPool, Row};
 
 use crate::{
     auth::{resolve_auth_user, Role},
-    db::{is_sqlx_occ_retryable, retry_occ, DEFAULT_OCC_MAX_ATTEMPTS},
+    dao::{
+        erp::{InventoryItemInput, PartyBalances, PartyInput, PoLineCreateInput},
+        models::{InventoryItemRecord, PartyRecord, PurchaseOrderRecord, StockMovementRecord},
+    },
     error::ApiError,
-    sequences::{ist_today, next_sequence_value, po_number},
     state::AppState,
 };
 
@@ -61,6 +60,26 @@ pub struct InventoryItemDto {
     pub updated_at: NaiveDateTime,
 }
 
+impl From<InventoryItemRecord> for InventoryItemDto {
+    fn from(r: InventoryItemRecord) -> Self {
+        Self {
+            id: r.id,
+            sku: r.sku,
+            name: r.name,
+            item_type: r.item_type,
+            category: r.category,
+            unit: r.unit,
+            current_stock: r.current_stock,
+            reserved_stock: r.reserved_stock,
+            reorder_level: r.reorder_level,
+            unit_cost: r.unit_cost,
+            product_id: r.product_id,
+            version: r.version,
+            updated_at: r.updated_at,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InventoryItemRequest {
@@ -95,6 +114,22 @@ pub struct StockMovementDto {
     pub reference_id: Option<i64>,
     pub actor_username: String,
     pub created_at: NaiveDateTime,
+}
+
+impl From<StockMovementRecord> for StockMovementDto {
+    fn from(r: StockMovementRecord) -> Self {
+        Self {
+            id: r.id,
+            inventory_item_id: r.inventory_item_id,
+            movement_type: r.movement_type,
+            quantity_delta: r.quantity_delta,
+            reason: r.reason,
+            reference_type: r.reference_type,
+            reference_id: r.reference_id,
+            actor_username: r.actor_username,
+            created_at: r.created_at,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -289,50 +324,56 @@ fn trim_opt(raw: Option<&str>) -> Option<String> {
         .map(ToString::to_string)
 }
 
-fn map_item(row: &sqlx::postgres::PgRow) -> InventoryItemDto {
-    InventoryItemDto {
-        id: row.get("id"),
-        sku: row.get("sku"),
-        name: row.get("name"),
-        item_type: row.get("item_type"),
-        category: row.get("category"),
-        unit: row.get("unit"),
-        current_stock: row.get("current_stock"),
-        reserved_stock: row.get("reserved_stock"),
-        reorder_level: row.get("reorder_level"),
-        unit_cost: row.get("unit_cost"),
-        product_id: row.get("product_id"),
-        version: row.get("version"),
-        updated_at: row.get("updated_at"),
+fn to_party_dto(p: PartyRecord, b: PartyBalances) -> PartyResponseDto {
+    let opening = p.opening_balance;
+    PartyResponseDto {
+        id: p.id,
+        party_type: p.party_type,
+        name: p.name,
+        business_name: p.business_name,
+        phone: p.phone,
+        email: p.email,
+        gstin: p.gstin,
+        billing_address: p.billing_address,
+        shipping_address: p.shipping_address,
+        state_code: p.state_code,
+        opening_balance: opening,
+        receivable_balance: round2(opening + b.receivable_sum),
+        payable_balance: round2(opening + b.payable_sum),
+        notes: p.notes,
     }
 }
 
-fn map_movement(row: &sqlx::postgres::PgRow) -> StockMovementDto {
-    StockMovementDto {
-        id: row.get("id"),
-        inventory_item_id: row.get("inventory_item_id"),
-        movement_type: row.get("movement_type"),
-        quantity_delta: row.get("quantity_delta"),
-        reason: row.get("reason"),
-        reference_type: row.get("reference_type"),
-        reference_id: row.get("reference_id"),
-        actor_username: row.get("actor_username"),
-        created_at: row.get("created_at"),
+fn to_po_dto((po, supplier_name): (PurchaseOrderRecord, String)) -> PoResponseDto {
+    PoResponseDto {
+        id: po.id,
+        po_number: po.po_number,
+        supplier_id: po.supplier_id,
+        supplier_name,
+        status: po.status,
+        expected_date: po.expected_date,
+        subtotal: po.subtotal,
+        tax_total: po.tax_total,
+        grand_total: po.grand_total,
+        created_at: po.created_at,
+        lines: po
+            .lines
+            .into_iter()
+            .map(|l| PoLineDto {
+                id: l.id,
+                purchase_order_id: l.purchase_order_id,
+                inventory_item_id: l.inventory_item_id,
+                item_name: l.item_name,
+                quantity: l.quantity,
+                received_quantity: l.received_quantity,
+                unit_cost: l.unit_cost,
+                tax_rate_percent: l.tax_rate_percent,
+            })
+            .collect(),
     }
 }
 
-struct ValidatedInventoryItem {
-    sku: String,
-    name: String,
-    item_type: String,
-    category: String,
-    unit: String,
-    opening: Decimal,
-    reorder: Decimal,
-    unit_cost: Decimal,
-}
-
-fn validate_item_req(req: &InventoryItemRequest) -> Result<ValidatedInventoryItem, ApiError> {
+fn validate_item_req(req: &InventoryItemRequest) -> Result<InventoryItemInput, ApiError> {
     let sku = trim_opt(req.sku.as_deref())
         .filter(|s| s.len() <= 80)
         .ok_or_else(|| ApiError::BadRequest("sku is required (max 80 chars)".to_string()))?;
@@ -350,11 +391,11 @@ fn validate_item_req(req: &InventoryItemRequest) -> Result<ValidatedInventoryIte
         .map(|s| s.to_ascii_lowercase())
         .filter(|u| matches!(u.as_str(), "pcs" | "sqft" | "kg" | "sheet"))
         .ok_or_else(|| ApiError::BadRequest("Invalid inventory unit".to_string()))?;
-    let opening = req
+    let opening_stock = req
         .opening_stock
         .filter(|v| *v >= Decimal::ZERO)
         .ok_or_else(|| ApiError::BadRequest("openingStock cannot be negative".to_string()))?;
-    let reorder = req
+    let reorder_level = req
         .reorder_level
         .filter(|v| *v >= Decimal::ZERO)
         .ok_or_else(|| ApiError::BadRequest("reorderLevel cannot be negative".to_string()))?;
@@ -362,15 +403,58 @@ fn validate_item_req(req: &InventoryItemRequest) -> Result<ValidatedInventoryIte
         .unit_cost
         .filter(|v| *v >= Decimal::ZERO)
         .ok_or_else(|| ApiError::BadRequest("unitCost cannot be negative".to_string()))?;
-    Ok(ValidatedInventoryItem {
+    Ok(InventoryItemInput {
         sku,
         name,
         item_type,
         category,
         unit,
-        opening,
-        reorder,
+        opening_stock,
+        reorder_level,
         unit_cost,
+        product_id: req.product_id,
+    })
+}
+
+fn validate_party_req(req: &PartyRequest) -> Result<PartyInput, ApiError> {
+    let party_type = trim_opt(req.party_type.as_deref())
+        .map(|s| s.to_ascii_uppercase())
+        .filter(|t| matches!(t.as_str(), "CUSTOMER" | "SUPPLIER" | "BOTH"))
+        .ok_or_else(|| {
+            ApiError::BadRequest("Party type must be CUSTOMER, SUPPLIER, or BOTH".to_string())
+        })?;
+    let name = trim_opt(req.name.as_deref())
+        .filter(|s| s.len() <= 160)
+        .ok_or_else(|| ApiError::BadRequest("Party name is required".to_string()))?;
+    let state_code = trim_opt(req.state_code.as_deref());
+    if let Some(ref sc) = state_code {
+        if !is_two_digit_state(sc) {
+            return Err(ApiError::BadRequest(
+                "State code must be a two-digit GST code".to_string(),
+            ));
+        }
+    }
+    let opening_balance = req
+        .opening_balance
+        .ok_or_else(|| ApiError::BadRequest("openingBalance is required".to_string()))?;
+    let phone = trim_opt(req.phone.as_deref());
+    let email = trim_opt(req.email.as_deref());
+    let normalized_phone = normalize_phone(phone.as_deref());
+    let normalized_email = normalize_email(email.as_deref());
+    Ok(PartyInput {
+        party_type,
+        name,
+        business_name: trim_opt(req.business_name.as_deref()),
+        phone,
+        email,
+        normalized_phone,
+        normalized_email,
+        gstin: trim_opt(req.gstin.as_deref()),
+        billing_address: trim_opt(req.billing_address.as_deref()),
+        shipping_address: trim_opt(req.shipping_address.as_deref()),
+        state_code,
+        opening_balance,
+        notes: trim_opt(req.notes.as_deref()),
     })
 }
 
@@ -380,16 +464,15 @@ async fn list_items(
 ) -> Result<Json<Vec<InventoryItemDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(INV_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, sku, name, item_type, category, unit, current_stock, reserved_stock, \
-                reorder_level, unit_cost, product_id, version, updated_at \
-         FROM inventory_items ORDER BY name ASC, id ASC",
-    )
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(Json(rows.iter().map(map_item).collect()))
+    Ok(Json(
+        state
+            .dao
+            .list_inventory_items()
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
 }
 
 async fn create_item(
@@ -399,88 +482,12 @@ async fn create_item(
 ) -> Result<(StatusCode, Json<InventoryItemDto>), ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(INV_WRITE_ROLES)?;
-    let ValidatedInventoryItem {
-        sku,
-        name,
-        item_type,
-        category,
-        unit,
-        opening,
-        reorder,
-        unit_cost,
-    } = validate_item_req(&req)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let item = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let sku_taken: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM inventory_items WHERE LOWER(sku) = LOWER($1))",
-        )
-        .bind(&sku)
-        .fetch_one(&mut *tx)
+    let input = validate_item_req(&req)?;
+    let item = state
+        .dao
+        .create_inventory_item(input, &actor.username)
         .await?;
-        if sku_taken {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "SKU is already in use".to_string(),
-            )));
-        }
-        if let Some(pid) = req.product_id {
-            let prod_ok = item_type == "FINISHED_GOOD"
-                && sqlx::query_scalar::<_, bool>(
-                    "SELECT EXISTS(SELECT 1 FROM products WHERE id = $1)",
-                )
-                .bind(pid)
-                .fetch_one(&mut *tx)
-                .await?;
-            if !prod_ok {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Linked product must exist and be a finished good".to_string(),
-                )));
-            }
-        }
-        let row = sqlx::query(
-            "INSERT INTO inventory_items \
-             (sku, name, item_type, category, unit, current_stock, reserved_stock, reorder_level, \
-              unit_cost, product_id, version, updated_at) \
-             VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9, 0, $10) \
-             RETURNING id, sku, name, item_type, category, unit, current_stock, reserved_stock, \
-                       reorder_level, unit_cost, product_id, version, updated_at",
-        )
-        .bind(&sku)
-        .bind(&name)
-        .bind(&item_type)
-        .bind(&category)
-        .bind(&unit)
-        .bind(opening)
-        .bind(reorder)
-        .bind(unit_cost)
-        .bind(req.product_id)
-        .bind(Utc::now().naive_utc())
-        .fetch_one(&mut *tx)
-        .await?;
-        let item_id: i64 = row.get("id");
-        if opening > Decimal::ZERO {
-            sqlx::query(
-                "INSERT INTO stock_movements \
-                 (inventory_item_id, movement_type, quantity_delta, reason, reference_type, \
-                  reference_id, actor_username) \
-                 VALUES ($1, 'OPENING', $2, 'Opening stock', 'INVENTORY_ITEM', $1, $3)",
-            )
-            .bind(item_id)
-            .bind(opening)
-            .bind(&actor.username)
-            .execute(&mut *tx)
-            .await?;
-        }
-        tx.commit().await?;
-        Ok::<Result<InventoryItemDto, ApiError>, sqlx::Error>(Ok(map_item(&row)))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok((StatusCode::CREATED, Json(item)))
+    Ok((StatusCode::CREATED, Json(item.into())))
 }
 
 async fn update_item(
@@ -491,93 +498,10 @@ async fn update_item(
 ) -> Result<Json<InventoryItemDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(INV_WRITE_ROLES)?;
-    let ValidatedInventoryItem {
-        sku,
-        name,
-        item_type,
-        category,
-        unit,
-        opening,
-        reorder,
-        unit_cost,
-    } = validate_item_req(&req)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let item = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let existing =
-            sqlx::query("SELECT sku, current_stock, version FROM inventory_items WHERE id = $1")
-                .bind(id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        let Some(row) = existing else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Inventory item not found".to_string(),
-            )));
-        };
-        let old_sku: String = row.get("sku");
-        let cur_stock: Decimal = row.get("current_stock");
-        let version: i64 = row.get("version");
-        if !old_sku.eq_ignore_ascii_case(&sku) {
-            let taken: bool = sqlx::query_scalar(
-                "SELECT EXISTS(SELECT 1 FROM inventory_items WHERE LOWER(sku) = LOWER($1))",
-            )
-            .bind(&sku)
-            .fetch_one(&mut *tx)
-            .await?;
-            if taken {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest("SKU is already in use".to_string())));
-            }
-        }
-        if cur_stock != opening {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Stock changes must use the adjustment endpoint".to_string(),
-            )));
-        }
-        if let Some(pid) = req.product_id {
-            let prod_ok = item_type == "FINISHED_GOOD"
-                && sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM products WHERE id = $1)")
-                    .bind(pid)
-                    .fetch_one(&mut *tx)
-                    .await?;
-            if !prod_ok {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Linked product must exist and be a finished good".to_string(),
-                )));
-            }
-        }
-        let updated = sqlx::query(
-            "UPDATE inventory_items \
-             SET sku = $2, name = $3, item_type = $4, category = $5, unit = $6, \
-                 reorder_level = $7, unit_cost = $8, product_id = $9, version = $10, updated_at = $11 \
-             WHERE id = $1 \
-             RETURNING id, sku, name, item_type, category, unit, current_stock, reserved_stock, \
-                       reorder_level, unit_cost, product_id, version, updated_at",
-        )
-        .bind(id)
-        .bind(&sku)
-        .bind(&name)
-        .bind(&item_type)
-        .bind(&category)
-        .bind(&unit)
-        .bind(reorder)
-        .bind(unit_cost)
-        .bind(req.product_id)
-        .bind(version + 1)
-        .bind(Utc::now().naive_utc())
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<InventoryItemDto, ApiError>, sqlx::Error>(Ok(map_item(&updated)))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(item))
+    let input = validate_item_req(&req)?;
+    Ok(Json(
+        state.dao.update_inventory_item(id, input).await?.into(),
+    ))
 }
 
 async fn adjust_stock(
@@ -597,62 +521,13 @@ async fn adjust_stock(
     let reason = trim_opt(req.reason.as_deref())
         .filter(|r| r.len() <= 500)
         .ok_or_else(|| ApiError::BadRequest("Adjustment reason is required".to_string()))?;
-
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let item = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let existing = sqlx::query(
-            "SELECT current_stock, reserved_stock, version FROM inventory_items WHERE id = $1",
-        )
-        .bind(item_id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        let Some(row) = existing else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Inventory item not found".to_string(),
-            )));
-        };
-        let cur: Decimal = row.get("current_stock");
-        let reserved: Decimal = row.get("reserved_stock");
-        let version: i64 = row.get("version");
-        let next = cur + delta;
-        if next < Decimal::ZERO || next < reserved {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Adjustment cannot reduce stock below reserved quantity".to_string(),
-            )));
-        }
-        let updated = sqlx::query(
-            "UPDATE inventory_items SET current_stock = $2, version = $3, updated_at = $4 \
-             WHERE id = $1 \
-             RETURNING id, sku, name, item_type, category, unit, current_stock, reserved_stock, \
-                       reorder_level, unit_cost, product_id, version, updated_at",
-        )
-        .bind(item_id)
-        .bind(next)
-        .bind(version + 1)
-        .bind(Utc::now().naive_utc())
-        .fetch_one(&mut *tx)
-        .await?;
-        sqlx::query(
-            "INSERT INTO stock_movements \
-             (inventory_item_id, movement_type, quantity_delta, reason, actor_username) \
-             VALUES ($1, 'ADJUSTMENT', $2, $3, $4)",
-        )
-        .bind(item_id)
-        .bind(delta)
-        .bind(&reason)
-        .bind(&actor.username)
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<InventoryItemDto, ApiError>, sqlx::Error>(Ok(map_item(&updated)))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(item))
+    Ok(Json(
+        state
+            .dao
+            .adjust_inventory_stock(item_id, delta, &reason, &actor.username)
+            .await?
+            .into(),
+    ))
 }
 
 async fn list_movements(
@@ -662,46 +537,21 @@ async fn list_movements(
 ) -> Result<Json<Vec<StockMovementDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(INV_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
     let mtype = query
         .movement_type
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_ascii_uppercase);
-
-    let rows = if let Some(item_id) = query.item_id {
-        sqlx::query(
-            "SELECT id, inventory_item_id, movement_type, quantity_delta, reason, reference_type, \
-                    reference_id, actor_username, created_at \
-             FROM stock_movements WHERE inventory_item_id = $1 \
-             ORDER BY created_at DESC, id DESC LIMIT 500",
-        )
-        .bind(item_id)
-        .fetch_all(&pool)
-        .await
-    } else if let Some(ref mt) = mtype {
-        sqlx::query(
-            "SELECT id, inventory_item_id, movement_type, quantity_delta, reason, reference_type, \
-                    reference_id, actor_username, created_at \
-             FROM stock_movements WHERE movement_type = $1 \
-             ORDER BY created_at DESC, id DESC LIMIT 500",
-        )
-        .bind(mt)
-        .fetch_all(&pool)
-        .await
-    } else {
-        sqlx::query(
-            "SELECT id, inventory_item_id, movement_type, quantity_delta, reason, reference_type, \
-                    reference_id, actor_username, created_at \
-             FROM stock_movements ORDER BY created_at DESC, id DESC LIMIT 500",
-        )
-        .fetch_all(&pool)
-        .await
-    }
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok(Json(rows.iter().map(map_movement).collect()))
+    Ok(Json(
+        state
+            .dao
+            .list_stock_movements(query.item_id, mtype.as_deref())
+            .await?
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    ))
 }
 
 async fn inventory_summary(
@@ -710,61 +560,8 @@ async fn inventory_summary(
 ) -> Result<Json<Value>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(INV_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM inventory_items WHERE current_stock <= reorder_level",
-    )
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
+    let count = state.dao.count_low_stock_items().await?;
     Ok(Json(json!({ "lowStockItems": count })))
-}
-
-async fn build_party_view(
-    pool: &PgPool,
-    row: &sqlx::postgres::PgRow,
-) -> Result<PartyResponseDto, ApiError> {
-    let id: i64 = row.get("id");
-    let party_type: String = row.get("party_type");
-    let opening: Decimal = row.get("opening_balance");
-    let inv_sum: Decimal = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(balance_due), 0) FROM manufacturing_invoices \
-         WHERE party_id = $1 AND status IN ('ISSUED', 'PARTIALLY_PAID')",
-    )
-    .bind(id)
-    .fetch_one(pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    let po_sum: Decimal = if party_type == "SUPPLIER" || party_type == "BOTH" {
-        sqlx::query_scalar(
-            "SELECT COALESCE(SUM(grand_total), 0) FROM purchase_orders \
-             WHERE supplier_id = $1 AND status IN ('SENT', 'PARTIALLY_RECEIVED', 'RECEIVED')",
-        )
-        .bind(id)
-        .fetch_one(pool)
-        .await
-        .map_err(|_| ApiError::Internal)?
-    } else {
-        Decimal::ZERO
-    };
-
-    Ok(PartyResponseDto {
-        id,
-        party_type,
-        name: row.get("name"),
-        business_name: row.get("business_name"),
-        phone: row.get("phone"),
-        email: row.get("email"),
-        gstin: row.get("gstin"),
-        billing_address: row.get("billing_address"),
-        shipping_address: row.get("shipping_address"),
-        state_code: row.get("state_code"),
-        opening_balance: opening,
-        receivable_balance: round2(opening + inv_sum),
-        payable_balance: round2(opening + po_sum),
-        notes: row.get("notes"),
-    })
 }
 
 async fn list_parties(
@@ -774,32 +571,16 @@ async fn list_parties(
 ) -> Result<Json<Vec<PartyResponseDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(PARTY_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
     let filter_type = trim_opt(query.party_type.as_deref()).map(|s| s.to_ascii_uppercase());
-    let rows = match filter_type.as_deref() {
-        Some(t) => sqlx::query(
-            "SELECT id, party_type, name, business_name, phone, email, gstin, billing_address, \
-                        shipping_address, state_code, opening_balance, notes \
-                 FROM parties WHERE party_type IN ($1, 'BOTH') ORDER BY name ASC, id ASC",
-        )
-        .bind(t)
-        .fetch_all(&pool)
-        .await,
-        None => sqlx::query(
-            "SELECT id, party_type, name, business_name, phone, email, gstin, billing_address, \
-                        shipping_address, state_code, opening_balance, notes \
-                 FROM parties ORDER BY name ASC, id ASC",
-        )
-        .fetch_all(&pool)
-        .await,
-    }
-    .map_err(|_| ApiError::Internal)?;
-
-    let mut out = Vec::with_capacity(rows.len());
-    for row in &rows {
-        out.push(build_party_view(&pool, row).await?);
-    }
-    Ok(Json(out))
+    Ok(Json(
+        state
+            .dao
+            .list_parties(filter_type.as_deref())
+            .await?
+            .into_iter()
+            .map(|(p, b)| to_party_dto(p, b))
+            .collect(),
+    ))
 }
 
 async fn duplicate_check(
@@ -809,136 +590,21 @@ async fn duplicate_check(
 ) -> Result<Json<Vec<PartyResponseDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(PARTY_WRITE_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
     let norm_phone = normalize_phone(query.phone.as_deref());
     let norm_email = normalize_email(query.email.as_deref());
-    let mut seen = HashSet::new();
-    let mut out = Vec::new();
-
-    if let Some(phone) = norm_phone {
-        if let Some(row) = sqlx::query(
-            "SELECT id, party_type, name, business_name, phone, email, gstin, billing_address, \
-                    shipping_address, state_code, opening_balance, notes \
-             FROM parties WHERE normalized_phone = $1 LIMIT 1",
-        )
-        .bind(&phone)
-        .fetch_optional(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?
-        {
-            let id: i64 = row.get("id");
-            if Some(id) != query.exclude_id && seen.insert(id) {
-                out.push(build_party_view(&pool, &row).await?);
-            }
-        }
-    }
-    if let Some(email) = norm_email {
-        if let Some(row) = sqlx::query(
-            "SELECT id, party_type, name, business_name, phone, email, gstin, billing_address, \
-                    shipping_address, state_code, opening_balance, notes \
-             FROM parties WHERE normalized_email = $1 LIMIT 1",
-        )
-        .bind(&email)
-        .fetch_optional(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?
-        {
-            let id: i64 = row.get("id");
-            if Some(id) != query.exclude_id && seen.insert(id) {
-                out.push(build_party_view(&pool, &row).await?);
-            }
-        }
-    }
-    Ok(Json(out))
-}
-
-async fn save_party(
-    pool: &PgPool,
-    id: Option<i64>,
-    req: &PartyRequest,
-) -> Result<PartyResponseDto, ApiError> {
-    let party_type = trim_opt(req.party_type.as_deref())
-        .map(|s| s.to_ascii_uppercase())
-        .filter(|t| matches!(t.as_str(), "CUSTOMER" | "SUPPLIER" | "BOTH"))
-        .ok_or_else(|| {
-            ApiError::BadRequest("Party type must be CUSTOMER, SUPPLIER, or BOTH".to_string())
-        })?;
-    let name = trim_opt(req.name.as_deref())
-        .filter(|s| s.len() <= 160)
-        .ok_or_else(|| ApiError::BadRequest("Party name is required".to_string()))?;
-    let state_code = trim_opt(req.state_code.as_deref());
-    if let Some(ref sc) = state_code {
-        if !is_two_digit_state(sc) {
-            return Err(ApiError::BadRequest(
-                "State code must be a two-digit GST code".to_string(),
-            ));
-        }
-    }
-    let opening = req
-        .opening_balance
-        .ok_or_else(|| ApiError::BadRequest("openingBalance is required".to_string()))?;
-    let phone = trim_opt(req.phone.as_deref());
-    let email = trim_opt(req.email.as_deref());
-    let norm_phone = normalize_phone(phone.as_deref());
-    let norm_email = normalize_email(email.as_deref());
-
-    let row = match id {
-        None => {
-            sqlx::query(
-                "INSERT INTO parties \
-                 (party_type, name, business_name, phone, email, normalized_phone, normalized_email, \
-                  gstin, billing_address, shipping_address, state_code, opening_balance, notes) \
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) \
-                 RETURNING id, party_type, name, business_name, phone, email, gstin, billing_address, \
-                           shipping_address, state_code, opening_balance, notes",
+    Ok(Json(
+        state
+            .dao
+            .find_duplicate_parties(
+                norm_phone.as_deref(),
+                norm_email.as_deref(),
+                query.exclude_id,
             )
-            .bind(&party_type)
-            .bind(&name)
-            .bind(trim_opt(req.business_name.as_deref()))
-            .bind(phone.as_deref())
-            .bind(email.as_deref())
-            .bind(norm_phone.as_deref())
-            .bind(norm_email.as_deref())
-            .bind(trim_opt(req.gstin.as_deref()))
-            .bind(trim_opt(req.billing_address.as_deref()))
-            .bind(trim_opt(req.shipping_address.as_deref()))
-            .bind(state_code.as_deref())
-            .bind(opening)
-            .bind(trim_opt(req.notes.as_deref()))
-            .fetch_one(pool)
-            .await
-            .map_err(|_| ApiError::Internal)?
-        }
-        Some(existing_id) => {
-            sqlx::query(
-                "UPDATE parties SET party_type=$2, name=$3, business_name=$4, phone=$5, email=$6, \
-                 normalized_phone=$7, normalized_email=$8, gstin=$9, billing_address=$10, \
-                 shipping_address=$11, state_code=$12, opening_balance=$13, notes=$14 \
-                 WHERE id = $1 \
-                 RETURNING id, party_type, name, business_name, phone, email, gstin, billing_address, \
-                           shipping_address, state_code, opening_balance, notes",
-            )
-            .bind(existing_id)
-            .bind(&party_type)
-            .bind(&name)
-            .bind(trim_opt(req.business_name.as_deref()))
-            .bind(phone.as_deref())
-            .bind(email.as_deref())
-            .bind(norm_phone.as_deref())
-            .bind(norm_email.as_deref())
-            .bind(trim_opt(req.gstin.as_deref()))
-            .bind(trim_opt(req.billing_address.as_deref()))
-            .bind(trim_opt(req.shipping_address.as_deref()))
-            .bind(state_code.as_deref())
-            .bind(opening)
-            .bind(trim_opt(req.notes.as_deref()))
-            .fetch_optional(pool)
-            .await
-            .map_err(|_| ApiError::Internal)?
-            .ok_or_else(|| ApiError::BadRequest("Party not found".to_string()))?
-        }
-    };
-    build_party_view(pool, &row).await
+            .await?
+            .into_iter()
+            .map(|(p, b)| to_party_dto(p, b))
+            .collect(),
+    ))
 }
 
 async fn create_party(
@@ -948,11 +614,9 @@ async fn create_party(
 ) -> Result<(StatusCode, Json<PartyResponseDto>), ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(PARTY_WRITE_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    Ok((
-        StatusCode::CREATED,
-        Json(save_party(&pool, None, &req).await?),
-    ))
+    let input = validate_party_req(&req)?;
+    let (p, b) = state.dao.save_party(None, input).await?;
+    Ok((StatusCode::CREATED, Json(to_party_dto(p, b))))
 }
 
 async fn update_party(
@@ -963,8 +627,9 @@ async fn update_party(
 ) -> Result<Json<PartyResponseDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(PARTY_WRITE_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    Ok(Json(save_party(&pool, Some(id), &req).await?))
+    let input = validate_party_req(&req)?;
+    let (p, b) = state.dao.save_party(Some(id), input).await?;
+    Ok(Json(to_party_dto(p, b)))
 }
 
 async fn delete_party(
@@ -974,84 +639,8 @@ async fn delete_party(
 ) -> Result<StatusCode, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(PARTY_WRITE_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM parties WHERE id = $1)")
-        .bind(id)
-        .fetch_one(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    if !exists {
-        return Err(ApiError::BadRequest("Party not found".to_string()));
-    }
-    let linked: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM purchase_orders WHERE supplier_id = $1) \
-             OR EXISTS(SELECT 1 FROM manufacturing_invoices WHERE party_id = $1) \
-             OR EXISTS(SELECT 1 FROM business_expenses WHERE supplier_id = $1)",
-    )
-    .bind(id)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    if linked {
-        return Err(ApiError::BadRequest(
-            "Party is linked to purchase or billing records and cannot be deleted".to_string(),
-        ));
-    }
-    sqlx::query("DELETE FROM parties WHERE id = $1")
-        .bind(id)
-        .execute(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
+    state.dao.delete_party(id).await?;
     Ok(StatusCode::NO_CONTENT)
-}
-
-async fn load_po_view(
-    pool: &PgPool,
-    row: &sqlx::postgres::PgRow,
-) -> Result<PoResponseDto, ApiError> {
-    let id: i64 = row.get("id");
-    let supplier_id: i64 = row.get("supplier_id");
-    let supplier_name: String = sqlx::query_scalar("SELECT name FROM parties WHERE id = $1")
-        .bind(supplier_id)
-        .fetch_optional(pool)
-        .await
-        .map_err(|_| ApiError::Internal)?
-        .unwrap_or_default();
-    let line_rows = sqlx::query(
-        "SELECT id, purchase_order_id, inventory_item_id, item_name, quantity, \
-                received_quantity, unit_cost, tax_rate_percent \
-         FROM purchase_order_lines WHERE purchase_order_id = $1 ORDER BY id ASC",
-    )
-    .bind(id)
-    .fetch_all(pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    let lines = line_rows
-        .iter()
-        .map(|l| PoLineDto {
-            id: l.get("id"),
-            purchase_order_id: l.get("purchase_order_id"),
-            inventory_item_id: l.get("inventory_item_id"),
-            item_name: l.get("item_name"),
-            quantity: l.get("quantity"),
-            received_quantity: l.get("received_quantity"),
-            unit_cost: l.get("unit_cost"),
-            tax_rate_percent: l.get("tax_rate_percent"),
-        })
-        .collect();
-    Ok(PoResponseDto {
-        id,
-        po_number: row.get("po_number"),
-        supplier_id,
-        supplier_name,
-        status: row.get("status"),
-        expected_date: row.get("expected_date"),
-        subtotal: row.get("subtotal"),
-        tax_total: row.get("tax_total"),
-        grand_total: row.get("grand_total"),
-        created_at: row.get("created_at"),
-        lines,
-    })
 }
 
 async fn list_purchase_orders(
@@ -1061,32 +650,15 @@ async fn list_purchase_orders(
 ) -> Result<Json<Vec<PoResponseDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(INV_READ_ROLES)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows =
-        match query.supplier_id {
-            Some(sid) => sqlx::query(
-                "SELECT id, po_number, supplier_id, status, expected_date, subtotal, tax_total, \
-                        grand_total, created_at \
-                 FROM purchase_orders WHERE supplier_id = $1 ORDER BY created_at DESC, id DESC",
-            )
-            .bind(sid)
-            .fetch_all(&pool)
-            .await,
-            None => sqlx::query(
-                "SELECT id, po_number, supplier_id, status, expected_date, subtotal, tax_total, \
-                        grand_total, created_at \
-                 FROM purchase_orders ORDER BY created_at DESC, id DESC",
-            )
-            .fetch_all(&pool)
-            .await,
-        }
-        .map_err(|_| ApiError::Internal)?;
-
-    let mut out = Vec::with_capacity(rows.len());
-    for row in &rows {
-        out.push(load_po_view(&pool, row).await?);
-    }
-    Ok(Json(out))
+    Ok(Json(
+        state
+            .dao
+            .list_purchase_orders(query.supplier_id)
+            .await?
+            .into_iter()
+            .map(to_po_dto)
+            .collect(),
+    ))
 }
 
 async fn create_purchase_order(
@@ -1099,124 +671,38 @@ async fn create_purchase_order(
     let supplier_id = req
         .supplier_id
         .ok_or_else(|| ApiError::BadRequest("supplierId is required".to_string()))?;
-    let lines = req
+    let raw_lines = req
         .lines
         .filter(|v| !v.is_empty())
         .ok_or_else(|| ApiError::BadRequest("lines cannot be empty".to_string()))?;
-    let today = ist_today();
-    let seq_key = format!("PO-{}", today.year());
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let po_id = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let party_type: Option<String> =
-            sqlx::query_scalar("SELECT party_type FROM parties WHERE id = $1")
-                .bind(supplier_id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        match party_type.as_deref() {
-            None => {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest("Supplier not found".to_string())));
-            }
-            Some("SUPPLIER") | Some("BOTH") => {}
-            Some(_) => {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Purchase orders require a supplier party".to_string(),
-                )));
-            }
+    let mut lines = Vec::with_capacity(raw_lines.len());
+    for l in raw_lines {
+        let inventory_item_id = l
+            .inventory_item_id
+            .ok_or_else(|| ApiError::BadRequest("inventoryItemId is required".to_string()))?;
+        let quantity = l.quantity.unwrap_or(Decimal::ZERO);
+        let unit_cost = l.unit_cost.unwrap_or(Decimal::from(-1));
+        let tax_rate_percent = l.tax_rate_percent.unwrap_or(Decimal::from(-1));
+        if quantity <= Decimal::ZERO
+            || unit_cost < Decimal::ZERO
+            || !is_valid_gst_rate(tax_rate_percent)
+        {
+            return Err(ApiError::BadRequest(
+                "Purchase order quantity, unit cost, or GST rate is invalid".to_string(),
+            ));
         }
-
-        let hundred = Decimal::from(100);
-        let mut subtotal = Decimal::ZERO;
-        let mut taxes = Decimal::ZERO;
-        let mut resolved_lines = Vec::with_capacity(lines.len());
-        for l in &lines {
-            let item_id = match l.inventory_item_id {
-                Some(id) => id,
-                None => {
-                    tx.rollback().await.ok();
-                    return Ok(Err(ApiError::BadRequest(
-                        "inventoryItemId is required".to_string(),
-                    )));
-                }
-            };
-            let qty = l.quantity.unwrap_or(Decimal::ZERO);
-            let cost = l.unit_cost.unwrap_or(Decimal::from(-1));
-            let tax_rate = l.tax_rate_percent.unwrap_or(Decimal::from(-1));
-            if qty <= Decimal::ZERO || cost < Decimal::ZERO || !is_valid_gst_rate(tax_rate) {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Purchase order quantity, unit cost, or GST rate is invalid".to_string(),
-                )));
-            }
-            let item_name: Option<String> =
-                sqlx::query_scalar("SELECT name FROM inventory_items WHERE id = $1")
-                    .bind(item_id)
-                    .fetch_optional(&mut *tx)
-                    .await?;
-            let Some(item_name) = item_name else {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Purchase order inventory item not found".to_string(),
-                )));
-            };
-            let line_sub = round2(qty * cost);
-            let line_tax = round2((line_sub * tax_rate) / hundred);
-            subtotal += line_sub;
-            taxes += line_tax;
-            resolved_lines.push((item_id, item_name, qty, cost, tax_rate));
-        }
-
-        let seq = next_sequence_value(&mut tx, &seq_key).await?;
-        let pnum = po_number(today, seq);
-        let grand_total = round2(subtotal + taxes);
-        let po_id: i64 = sqlx::query_scalar(
-            "INSERT INTO purchase_orders \
-             (po_number, supplier_id, status, expected_date, subtotal, tax_total, grand_total) \
-             VALUES ($1, $2, 'DRAFT', $3, $4, $5, $6) RETURNING id",
-        )
-        .bind(&pnum)
-        .bind(supplier_id)
-        .bind(req.expected_date)
-        .bind(round2(subtotal))
-        .bind(round2(taxes))
-        .bind(grand_total)
-        .fetch_one(&mut *tx)
+        lines.push(PoLineCreateInput {
+            inventory_item_id,
+            quantity,
+            unit_cost,
+            tax_rate_percent,
+        });
+    }
+    let created = state
+        .dao
+        .create_purchase_order(supplier_id, req.expected_date, &lines)
         .await?;
-
-        for (item_id, item_name, qty, cost, tax_rate) in resolved_lines {
-            sqlx::query(
-                "INSERT INTO purchase_order_lines \
-                 (purchase_order_id, inventory_item_id, item_name, quantity, received_quantity, \
-                  unit_cost, tax_rate_percent) \
-                 VALUES ($1, $2, $3, $4, 0, $5, $6)",
-            )
-            .bind(po_id)
-            .bind(item_id)
-            .bind(&item_name)
-            .bind(qty)
-            .bind(cost)
-            .bind(tax_rate)
-            .execute(&mut *tx)
-            .await?;
-        }
-        tx.commit().await?;
-        Ok::<Result<i64, ApiError>, sqlx::Error>(Ok(po_id))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    let row = sqlx::query(
-        "SELECT id, po_number, supplier_id, status, expected_date, subtotal, tax_total, \
-                grand_total, created_at FROM purchase_orders WHERE id = $1",
-    )
-    .bind(po_id)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok((StatusCode::CREATED, Json(load_po_view(&pool, &row).await?)))
+    Ok((StatusCode::CREATED, Json(to_po_dto(created))))
 }
 
 async fn update_purchase_order_status(
@@ -1233,45 +719,9 @@ async fn update_purchase_order_status(
         .unwrap_or("")
         .trim()
         .to_ascii_uppercase();
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let current: Option<String> =
-            sqlx::query_scalar("SELECT status FROM purchase_orders WHERE id = $1")
-                .bind(id)
-                .fetch_optional(&mut *tx)
-                .await?;
-        let Some(cur) = current else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Purchase order not found".to_string(),
-            )));
-        };
-        let valid = (cur == "DRAFT" && next == "SENT")
-            || ((cur == "SENT" || cur == "PARTIALLY_RECEIVED") && next == "CANCELLED");
-        if !valid {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Invalid purchase order status transition".to_string(),
-            )));
-        }
-        let updated = sqlx::query(
-            "UPDATE purchase_orders SET status = $2 WHERE id = $1 \
-             RETURNING id, po_number, supplier_id, status, expected_date, subtotal, tax_total, \
-                       grand_total, created_at",
-        )
-        .bind(id)
-        .bind(&next)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<sqlx::postgres::PgRow, ApiError>, sqlx::Error>(Ok(updated))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(load_po_view(&pool, &row).await?))
+    Ok(Json(to_po_dto(
+        state.dao.update_purchase_order_status(id, &next).await?,
+    )))
 }
 
 async fn receive_purchase_order(
@@ -1282,143 +732,23 @@ async fn receive_purchase_order(
 ) -> Result<Json<PoResponseDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_any(INV_WRITE_ROLES)?;
-    let receipts = req
+    let raw = req
         .lines
         .filter(|v| !v.is_empty())
         .ok_or_else(|| ApiError::BadRequest("lines cannot be empty".to_string()))?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let po_row = sqlx::query("SELECT po_number, status FROM purchase_orders WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&mut *tx)
-            .await?;
-        let Some(po_row) = po_row else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Purchase order not found".to_string(),
-            )));
-        };
-        let status: String = po_row.get("status");
-        let po_num: String = po_row.get::<Option<String>, _>("po_number").unwrap_or_default();
-        if status != "SENT" && status != "PARTIALLY_RECEIVED" {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::BadRequest(
-                "Only sent or partially received purchase orders can be received".to_string(),
-            )));
-        }
-
-        let mut seen = HashSet::new();
-        for rec in &receipts {
-            let line_id = match rec.line_id {
-                Some(lid) => lid,
-                None => {
-                    tx.rollback().await.ok();
-                    return Ok(Err(ApiError::BadRequest("lineId is required".to_string())));
-                }
-            };
-            if !seen.insert(line_id) {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Each purchase order line can appear only once per receipt".to_string(),
-                )));
-            }
-            let qty = rec.quantity.unwrap_or(Decimal::ZERO);
-            let line_row = sqlx::query(
-                "SELECT inventory_item_id, quantity, received_quantity \
-                 FROM purchase_order_lines WHERE id = $1 AND purchase_order_id = $2",
-            )
-            .bind(line_id)
-            .bind(id)
-            .fetch_optional(&mut *tx)
-            .await?;
-            let Some(lr) = line_row else {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Purchase order line not found".to_string(),
-                )));
-            };
-            let total_qty: Decimal = lr.get("quantity");
-            let already_rec: Decimal = lr.get("received_quantity");
-            if qty <= Decimal::ZERO || already_rec + qty > total_qty {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Received quantity exceeds the outstanding purchase order quantity".to_string(),
-                )));
-            }
-            let item_id: i64 = lr.get("inventory_item_id");
-            let item_row = sqlx::query(
-                "SELECT current_stock, version FROM inventory_items WHERE id = $1",
-            )
-            .bind(item_id)
-            .fetch_optional(&mut *tx)
-            .await?;
-            let Some(ir) = item_row else {
-                tx.rollback().await.ok();
-                return Ok(Err(ApiError::BadRequest(
-                    "Purchase order inventory item no longer exists".to_string(),
-                )));
-            };
-            let cur_stock: Decimal = ir.get("current_stock");
-            let version: i64 = ir.get("version");
-            sqlx::query(
-                "UPDATE inventory_items SET current_stock = $2, version = $3, updated_at = $4 WHERE id = $1",
-            )
-            .bind(item_id)
-            .bind(cur_stock + qty)
-            .bind(version + 1)
-            .bind(Utc::now().naive_utc())
-            .execute(&mut *tx)
-            .await?;
-            sqlx::query("UPDATE purchase_order_lines SET received_quantity = $2 WHERE id = $1")
-                .bind(line_id)
-                .bind(already_rec + qty)
-                .execute(&mut *tx)
-                .await?;
-            sqlx::query(
-                "INSERT INTO stock_movements \
-                 (inventory_item_id, movement_type, quantity_delta, reason, reference_type, \
-                  reference_id, actor_username) \
-                 VALUES ($1, 'PURCHASE_RECEIPT', $2, $3, 'PURCHASE_ORDER', $4, $5)",
-            )
-            .bind(item_id)
-            .bind(qty)
-            .bind(format!("Goods received against {po_num}"))
-            .bind(id)
-            .bind(&actor.username)
-            .execute(&mut *tx)
-            .await?;
-        }
-
-        let remaining: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM purchase_order_lines \
-             WHERE purchase_order_id = $1 AND received_quantity < quantity",
-        )
-        .bind(id)
-        .fetch_one(&mut *tx)
-        .await?;
-        let next_status = if remaining == 0 {
-            "RECEIVED"
-        } else {
-            "PARTIALLY_RECEIVED"
-        };
-        let updated = sqlx::query(
-            "UPDATE purchase_orders SET status = $2 WHERE id = $1 \
-             RETURNING id, po_number, supplier_id, status, expected_date, subtotal, tax_total, \
-                       grand_total, created_at",
-        )
-        .bind(id)
-        .bind(next_status)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        Ok::<Result<sqlx::postgres::PgRow, ApiError>, sqlx::Error>(Ok(updated))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(load_po_view(&pool, &row).await?))
+    let mut receipts = Vec::with_capacity(raw.len());
+    for rec in raw {
+        let line_id = rec
+            .line_id
+            .ok_or_else(|| ApiError::BadRequest("lineId is required".to_string()))?;
+        receipts.push((line_id, rec.quantity.unwrap_or(Decimal::ZERO)));
+    }
+    Ok(Json(to_po_dto(
+        state
+            .dao
+            .receive_purchase_order(id, &receipts, &actor.username)
+            .await?,
+    )))
 }
 
 #[cfg(test)]
