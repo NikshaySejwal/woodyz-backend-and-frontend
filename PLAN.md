@@ -162,14 +162,13 @@ Every single item below maps 1:1 to `backend/src/main/java/com/example/woodyzbac
 - [x] Implement daily cleanup logic (`src/jobs.rs`, `--job cleanup`) for audit retention + expired `rate_limits` + expired `password_reset_tokens` (EventBridge Scheduler target wiring in Phase 4).
 - **Exit gate:** Full parity tests pass across all 24 controllers (GST CGST/SGST/IGST math, immutable issued invoices, ledger-only stock, PO partial/full receipt, staff RBAC matrix across all 8 roles); `cargo lambda build --release --arm64` succeeds cleanly.
 
-### Phase 4 — AWS Provisioning & Preview Verification (`ap-south-1`)
-*(Requires explicit user go-ahead before creating IAM, DSQL, S3, SSM, Lambda, Scheduler, CloudFront/ACM, or Amplify resources.)*
-- [ ] Create `ap-south-1` Aurora DSQL cluster, S3 bucket (private + strict CORS/presigned PUT or public read prefix for product images only), SSM `SecureString` parameters, least-privilege Lambda IAM role (`dsql:DbConnectAdmin` / scoped DB role, S3 bucket prefix, SSM read, CloudWatch Logs), Rust Lambda (`arm64`, `provided.al2023`, Function URL), and EventBridge Scheduler rule (`0 0 2 * * *`).
-- [ ] Apply `backend-rust/migrations/` to fresh empty Aurora DSQL cluster (no legacy data migration — old data was dummy data only) and run real DSQL smoke tests (verifying `FOREIGN KEY`, `CHECK`, identity/sequence, OCC `40001` retry, and IAM token refresh!).
-- [ ] Bootstrap initial admin account (no hardcoded password in repo) and optionally seed sample products.
-- [ ] Provision CloudFront (`api.woodyz.in`, ACM cert in `us-east-1`, `X-Origin-Verify` header) pointing to Lambda Function URL.
-- [ ] Update `woodyz-frontend/next.config.mjs` CSP (`img-src` for S3 origin, `connect-src` for `https://api.woodyz.in`), add `amplify.jsonc` (frontend only), run `npm run build` locally.
-- [ ] Deploy Amplify Gen 3 **`preview`** first (`aws amplifygen3 deploy`).
+### Phase 4 — GitHub Actions CI/CD, Terraform IaC & Preview Verification (`ap-south-1`)
+*(Deploy via **GitHub Actions only** — no local `terraform apply` or `aws amplifygen3 deploy`. Blocked on database decision after AWS DSQL `CreateCluster` `ValidationException` Request ID `9684a0ac-1b52-45b2-9909-630d1ccce9cd`; 15 partial preview resources destroyed 2026-12-30.)*
+- [ ] Unblock lifetime-free DB choice: AWS Support ticket for Aurora DSQL (`100k DPUs/mo + 1 GB` Always Free), DynamoDB Always Free rewrite (`25 GB + 25 RCU/WCU`), or external Always Free Postgres (Neon/Supabase).
+- [ ] Configure GitHub OIDC IAM role (`AWS_DEPLOY_ROLE_ARN` secret) and remote Terraform state S3 bucket (`TF_STATE_BUCKET` var) for `.github/workflows/aws-deploy.yml`.
+- [x] Write Terraform stack (`infra/`), Amplify Gen 3 config (`woodyz-frontend/amplify.jsonc`), and GitHub Actions CI/CD (`.github/workflows/rust-aws-ci.yml`, `.github/workflows/aws-deploy.yml`).
+- [x] Validate all 4 IAM policies via `aws accessanalyzer validate-policy` (`0` findings) and verify `terraform validate`.
+- [ ] Run `.github/workflows/aws-deploy.yml` (`environment: preview`) to provision backend, apply `0001_initial_schema.sql` / `0002_indexes_dsql.sql` (`--migrate`), bootstrap initial admin, and deploy Amplify Gen 3 `preview`.
 - [ ] Browser-verify `preview` end-to-end (signed out, `USER`, `ADMIN`, staff): SSR homepage/catalog/sitemap, auth, product CRUD + S3 image upload, reviews, coupons, orders, support tickets + SendGrid email, manufacturing quotes/catalog/content/estimates/jobs, inventory, parties, POs, GST invoices/payments/expenses, admin search, analytics, console/CSP clean.
 - **Exit gate:** Zero 5xx/CSP/console errors on preview; live DSQL + S3 + SendGrid + EventBridge verified.
 
@@ -186,7 +185,9 @@ Every single item below maps 1:1 to `backend/src/main/java/com/example/woodyzbac
 - **Exit gate:** Production live on `woodyz.in` + `api.woodyz.in` with valid TLS and verified smoke checks.
 
 ### Phase 6 — Post-Launch Hardening & Cleanup
-- [ ] Remove Java `backend/` and unused Docker/Oracle configs only after stability + explicit user confirmation.
+- [ ] **Future scope (deferred 2026-12-30):** Add GST issuer details (`APP_COMPANY_GST_STATE_CODE`, `APP_COMPANY_GSTIN`, `APP_COMPANY_BILLING_ADDRESS`) to SSM/Terraform so billing routes leave `503`.
+- [ ] **Future scope (deferred 2026-12-30):** Add `SENDGRID_API_KEY` to SSM/Terraform and SendGrid Domain Authentication DKIM CNAMEs in GoDaddy (`_dmarc` is `p=quarantine`).
+- [ ] **Only after live demo + explicit user confirmation:** Remove Java `backend/` and unused Docker/Oracle configs.
 - [ ] Stop/revoke Oracle retry script & API key if no longer needed.
 - [ ] Document DSQL backup/export script (periodic `pg_dump` to S3 / encrypted local backup) and verify restore onto a test DSQL cluster or local PG 17.
 - [ ] Track Free Plan expiration (`2027-06-29`) and DSQL monthly DPU/storage usage (Always Free limits: 100k DPUs/mo, 1 GB storage).

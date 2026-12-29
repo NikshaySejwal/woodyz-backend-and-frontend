@@ -1,0 +1,136 @@
+name: Deploy WOODYZ to AWS (GitHub Actions Only)
+
+# Manual trigger until:
+# 1. Database blocker (Aurora DSQL CreateCluster ValidationException) is resolved
+#    or an agreed Always-Free database is selected.
+# 2. GitHub OIDC IAM role (AWS_DEPLOY_ROLE_ARN secret) and remote Terraform state
+#    bucket (TF_STATE_BUCKET variable) are configured.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        default: preview
+        options:
+          - preview
+          - production
+      run_migrations:
+        description: "Apply embedded SQL migrations (--migrate)"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: aws-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      AWS_REGION: ap-south-1
+      TARGET_ENV: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify required GitHub configuration
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          if [ -z "$AWS_DEPLOY_ROLE_ARN" ] || [ -z "$TF_STATE_BUCKET" ]; then
+            echo "Set secret AWS_DEPLOY_ROLE_ARN (OIDC role) and variable TF_STATE_BUCKET before deploying."
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend-rust
+
+      - name: Install cargo-lambda and zig
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install cargo-lambda ziglang
+
+      - name: Build ARM64 Lambda artifact
+        working-directory: backend-rust
+        run: cargo lambda build --release --arm64 --output-format zip
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Provision backend infrastructure with Terraform
+        working-directory: infra
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN || 'https://woodyz.in' }}
+        run: |
+          cat > backend.override.tf <<EOF
+          terraform {
+            backend "s3" {
+              bucket = "${TF_STATE_BUCKET}"
+              key    = "woodyz/${TARGET_ENV}/terraform.tfstate"
+              region = "${AWS_REGION}"
+            }
+          }
+          EOF
+          terraform init
+          if [ "$TARGET_ENV" = "production" ]; then
+            DEL_PROT="true"
+            ALLOW_LOCAL="false"
+          else
+            DEL_PROT="false"
+            ALLOW_LOCAL="true"
+          fi
+          terraform apply -auto-approve \
+            -var="environment=${TARGET_ENV}" \
+            -var="aws_region=${AWS_REGION}" \
+            -var="frontend_origin=${FRONTEND_ORIGIN}" \
+            -var="cors_allow_http_localhost=${ALLOW_LOCAL}" \
+            -var="deletion_protection_enabled=${DEL_PROT}"
+          echo "API_BASE_URL=$(terraform output -raw api_base_url)" >> "$GITHUB_ENV"
+          echo "DSQL_CLUSTER_ENDPOINT=$(terraform output -raw dsql_cluster_endpoint)" >> "$GITHUB_ENV"
+
+      - name: Apply embedded database migrations
+        if: ${{ inputs.run_migrations }}
+        working-directory: backend-rust
+        env:
+          DSQL_DB_USER: admin
+        run: cargo run --release -- --migrate
+
+      - name: Install latest AWS CLI v2 (Amplify Gen 3)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q awscliv2.zip
+          sudo ./aws/install --update
+          aws --version
+          aws amplifygen3 help > /dev/null
+
+      - name: Configure and deploy Amplify Gen 3 frontend
+        working-directory: woodyz-frontend
+        run: |
+          aws amplifygen3 app get --app woodyz-web > /dev/null 2>&1 || aws amplifygen3 create --name woodyz-web
+          aws amplifygen3 var set NEXT_PUBLIC_API_URL "$API_BASE_URL" -e "$TARGET_ENV"
+          aws amplifygen3 var set BACKEND_URL "$API_BASE_URL" -e "$TARGET_ENV"
+          aws amplifygen3 var set NEXT_PUBLIC_COMMERCE_ENABLED "false" -e "$TARGET_ENV"
+          aws amplifygen3 var set NEXT_PUBLIC_DEMO_PAYMENTS "false" -e "$TARGET_ENV"
+          aws amplifygen3 deploy -e "$TARGET_ENV"

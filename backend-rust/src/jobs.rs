@@ -4,7 +4,66 @@ use sqlx::PgPool;
 use crate::{
     audit::{delete_expired_audit_events, delete_expired_rate_limits},
     auth::{hash_password, Role},
+    db::sqlx_sqlstate,
 };
+
+const INITIAL_SCHEMA_SQL: &str = include_str!("../migrations/0001_initial_schema.sql");
+const INDEXES_DSQL_SQL: &str = include_str!("../migrations/0002_indexes_dsql.sql");
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MigrationReport {
+    pub executed: usize,
+    pub skipped_existing: usize,
+}
+
+/// Strips `--` line comments and splits SQL text on `;` into individual executable statements.
+pub fn split_sql_statements(sql: &str) -> Vec<String> {
+    let mut cleaned = String::with_capacity(sql.len());
+    for line in sql.lines() {
+        let code = match line.find("--") {
+            Some(idx) => &line[..idx],
+            None => line,
+        };
+        if !code.trim().is_empty() {
+            cleaned.push_str(code);
+            cleaned.push('\n');
+        }
+    }
+    cleaned
+        .split(';')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string)
+        .collect()
+}
+
+/// Executes embedded DSQL-compatible migrations statement-by-statement (outside a multi-statement
+/// transaction so Aurora DSQL `CREATE INDEX ASYNC` succeeds). Safe to re-run: ignores duplicate
+/// table/index SQLSTATE codes (`42P07`, `42710`).
+pub async fn run_migrations(pool: &PgPool) -> Result<MigrationReport, sqlx::Error> {
+    let mut executed = 0usize;
+    let mut skipped_existing = 0usize;
+    for script in [INITIAL_SCHEMA_SQL, INDEXES_DSQL_SQL] {
+        for stmt in split_sql_statements(script) {
+            match sqlx::query(&stmt).execute(pool).await {
+                Ok(_) => executed += 1,
+                Err(err)
+                    if matches!(
+                        sqlx_sqlstate(&err).as_deref(),
+                        Some("42P07") | Some("42710")
+                    ) =>
+                {
+                    skipped_existing += 1;
+                }
+                Err(err) => return Err(err),
+            }
+        }
+    }
+    Ok(MigrationReport {
+        executed,
+        skipped_existing,
+    })
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CleanupReport {
@@ -80,4 +139,19 @@ pub async fn bootstrap_admin_from_env(pool: &PgPool) -> Result<String, String> {
     .map_err(|e| format!("failed to insert admin user: {e}"))?;
 
     Ok(username)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splits_embedded_migrations_cleanly() {
+        let tables = split_sql_statements(INITIAL_SCHEMA_SQL);
+        assert_eq!(tables.len(), 26);
+        assert!(tables[0].starts_with("CREATE TABLE users"));
+        let indexes = split_sql_statements(INDEXES_DSQL_SQL);
+        assert!(!indexes.is_empty());
+        assert!(indexes.iter().all(|s| s.starts_with("CREATE INDEX ASYNC")));
+    }
 }
