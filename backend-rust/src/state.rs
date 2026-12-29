@@ -1,4 +1,6 @@
-use crate::{config::AppConfig, crypto::FieldCipher, db::DbPool, email::EmailClient};
+use crate::{
+    config::AppConfig, crypto::FieldCipher, db::DbPool, email::EmailClient, storage::StorageClient,
+};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -6,6 +8,7 @@ pub struct AppState {
     pub cipher: FieldCipher,
     pub db: DbPool,
     pub email: EmailClient,
+    pub storage: StorageClient,
 }
 
 impl AppState {
@@ -16,11 +19,13 @@ impl AppState {
             config.email_from.clone(),
             config.frontend_origin.clone(),
         );
+        let storage = StorageClient::new(config.s3_bucket.clone(), config.s3_key_prefix.clone());
         Ok(Self {
             config,
             cipher,
             db,
             email,
+            storage,
         })
     }
 }

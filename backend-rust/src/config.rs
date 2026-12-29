@@ -15,6 +15,8 @@ pub struct AppConfig {
     pub email_from: String,
     pub audit_retention_days: i64,
     pub rate_limit_enabled: bool,
+    pub s3_bucket: Option<String>,
+    pub s3_key_prefix: String,
 }
 
 #[derive(Debug, Error)]
@@ -67,6 +69,8 @@ impl AppConfig {
             email_from: non_empty("EMAIL_FROM").unwrap_or_else(|| "noreply@woodyz.in".to_string()),
             audit_retention_days,
             rate_limit_enabled: parse_bool("APP_RATE_LIMIT_ENABLED", true),
+            s3_bucket: non_empty("S3_BUCKET"),
+            s3_key_prefix: non_empty("S3_KEY_PREFIX").unwrap_or_else(|| "uploads".to_string()),
         })
     }
 }
