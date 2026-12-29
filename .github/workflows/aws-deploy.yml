@@ -1,10 +1,7 @@
 name: Deploy WOODYZ to AWS (GitHub Actions Only)
 
-# Manual trigger until:
-# 1. Database blocker (Aurora DSQL CreateCluster ValidationException) is resolved
-#    or an agreed Always-Free database is selected.
-# 2. GitHub OIDC IAM role (AWS_DEPLOY_ROLE_ARN secret) and remote Terraform state
-#    bucket (TF_STATE_BUCKET variable) are configured.
+# Manual trigger once GitHub OIDC IAM role (AWS_DEPLOY_ROLE_ARN secret) and
+# remote Terraform state bucket (TF_STATE_BUCKET variable) are configured.
 on:
   workflow_dispatch:
     inputs:
@@ -16,11 +13,19 @@ on:
         options:
           - preview
           - production
+      db_backend:
+        description: "DAO backend flag (dynamodb Always Free default, postgres optional)"
+        required: true
+        type: choice
+        default: dynamodb
+        options:
+          - dynamodb
+          - postgres
       run_migrations:
-        description: "Apply embedded SQL migrations (--migrate)"
+        description: "Apply embedded SQL migrations (only used when db_backend=postgres)"
         required: true
         type: boolean
-        default: true
+        default: false
 
 permissions:
   id-token: write
@@ -107,12 +112,13 @@ jobs:
             -var="cors_allow_http_localhost=${ALLOW_LOCAL}" \
             -var="deletion_protection_enabled=${DEL_PROT}"
           echo "API_BASE_URL=$(terraform output -raw api_base_url)" >> "$GITHUB_ENV"
-          echo "DSQL_CLUSTER_ENDPOINT=$(terraform output -raw dsql_cluster_endpoint)" >> "$GITHUB_ENV"
+          echo "DYNAMODB_TABLE=$(terraform output -raw dynamodb_table_name)" >> "$GITHUB_ENV"
 
-      - name: Apply embedded database migrations
-        if: ${{ inputs.run_migrations }}
+      - name: Apply embedded database migrations (Postgres/DSQL mode only)
+        if: ${{ inputs.run_migrations && inputs.db_backend == 'postgres' }}
         working-directory: backend-rust
         env:
+          DB_BACKEND: postgres
           DSQL_DB_USER: admin
         run: cargo run --release -- --migrate
 
