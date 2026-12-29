@@ -1,5 +1,6 @@
 pub mod dynamo_client;
 pub mod models;
+pub mod storefront;
 pub mod users;
 
 use crate::db::DbPool;

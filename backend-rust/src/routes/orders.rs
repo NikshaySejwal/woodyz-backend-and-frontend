@@ -1,16 +1,16 @@
 use axum::{
     extract::{Path, Query, State},
     http::HeaderMap,
+    response::{IntoResponse, Response},
     routing::{get, post, put},
     Json, Router,
 };
 use chrono::{NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 
 use crate::{
     auth::{resolve_auth_user, AuthUser},
-    db::{is_sqlx_occ_retryable, retry_occ, DEFAULT_OCC_MAX_ATTEMPTS},
+    dao::models::{OrderHistoryRecord, OrderRecord},
     error::ApiError,
     pagination::{ApiPageResponse, PageRequest, MAX_PAGE_SIZE},
     state::AppState,
@@ -31,6 +31,23 @@ pub struct OrderDto {
     pub expected_delivery_time: Option<String>,
 }
 
+impl From<OrderRecord> for OrderDto {
+    fn from(o: OrderRecord) -> Self {
+        Self {
+            id: o.id,
+            user_id: o.user_id,
+            total_amount: o.total_amount,
+            status: o.status,
+            customer_email: o.customer_email,
+            coupon_code: o.coupon_code,
+            payment_intent_id: o.payment_intent_id,
+            delivery_address: o.delivery_address,
+            estimated_delivery_date: o.estimated_delivery_date,
+            expected_delivery_time: o.expected_delivery_time,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OrderStatusHistoryDto {
@@ -39,6 +56,18 @@ pub struct OrderStatusHistoryDto {
     pub status: String,
     pub message: Option<String>,
     pub updated_at: NaiveDateTime,
+}
+
+impl From<OrderHistoryRecord> for OrderStatusHistoryDto {
+    fn from(h: OrderHistoryRecord) -> Self {
+        Self {
+            id: h.id,
+            order_id: h.order_id,
+            status: h.status,
+            message: h.message,
+            updated_at: h.updated_at,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -81,21 +110,6 @@ pub fn router() -> Router<AppState> {
         .route("/api/orders/{id}/status", put(update_order_status))
 }
 
-fn map_order(row: &sqlx::postgres::PgRow) -> OrderDto {
-    OrderDto {
-        id: row.get("id"),
-        user_id: row.get("user_id"),
-        total_amount: row.get("total_amount"),
-        status: row.get("status"),
-        customer_email: row.get("customer_email"),
-        coupon_code: row.get("coupon_code"),
-        payment_intent_id: row.get("payment_intent_id"),
-        delivery_address: row.get("delivery_address"),
-        estimated_delivery_date: row.get("estimated_delivery_date"),
-        expected_delivery_time: row.get("expected_delivery_time"),
-    }
-}
-
 fn can_access_order(actor: &AuthUser, order_user_id: Option<i64>) -> bool {
     actor.role.is_admin() || order_user_id == Some(actor.id)
 }
@@ -123,90 +137,45 @@ async fn list_orders(
     State(state): State<AppState>,
     headers: HeaderMap,
     Query(query): Query<OrderListQuery>,
-) -> Result<axum::response::Response, ApiError> {
-    use axum::response::IntoResponse;
+) -> Result<Response, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
     if let Some(page) = query.page {
         let page_req = PageRequest::validate(page, query.size.unwrap_or(25))?;
-        let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM orders")
-            .fetch_one(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-        let rows = sqlx::query(
-            "SELECT id, user_id, total_amount, status, customer_email, coupon_code, \
-             payment_intent_id, delivery_address, estimated_delivery_date, expected_delivery_time \
-             FROM orders ORDER BY id ASC LIMIT $1 OFFSET $2",
-        )
-        .bind(page_req.size)
-        .bind(page_req.offset())
-        .fetch_all(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-        let items: Vec<OrderDto> = rows.iter().map(map_order).collect();
+        let (rows, total) = state
+            .dao
+            .list_orders(page_req.offset(), page_req.size)
+            .await?;
+        let items: Vec<OrderDto> = rows.into_iter().map(Into::into).collect();
         return Ok(Json(ApiPageResponse::new(items, page_req, total)).into_response());
     }
-
-    let rows = sqlx::query(
-        "SELECT id, user_id, total_amount, status, customer_email, coupon_code, \
-         payment_intent_id, delivery_address, estimated_delivery_date, expected_delivery_time \
-         FROM orders ORDER BY id ASC LIMIT $1",
-    )
-    .bind(MAX_PAGE_SIZE)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    let items: Vec<OrderDto> = rows.iter().map(map_order).collect();
+    let (rows, _) = state.dao.list_orders(0, MAX_PAGE_SIZE).await?;
+    let items: Vec<OrderDto> = rows.into_iter().map(Into::into).collect();
     Ok(Json(items).into_response())
 }
 
-/// Intentionally ignores path `user_id` and returns only the authenticated user's orders
-/// (matches Java's safer `OrderController.getUserOrders` behavior).
+/// Intentionally ignores path `user_id` and returns only the authenticated user's orders.
 async fn list_user_orders(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(_user_id): Path<i64>,
     Query(query): Query<OrderListQuery>,
-) -> Result<axum::response::Response, ApiError> {
-    use axum::response::IntoResponse;
+) -> Result<Response, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
     if let Some(page) = query.page {
         let page_req = PageRequest::validate(page, query.size.unwrap_or(20))?;
-        let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM orders WHERE user_id = $1")
-            .bind(actor.id)
-            .fetch_one(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-        let rows = sqlx::query(
-            "SELECT id, user_id, total_amount, status, customer_email, coupon_code, \
-             payment_intent_id, delivery_address, estimated_delivery_date, expected_delivery_time \
-             FROM orders WHERE user_id = $1 ORDER BY id ASC LIMIT $2 OFFSET $3",
-        )
-        .bind(actor.id)
-        .bind(page_req.size)
-        .bind(page_req.offset())
-        .fetch_all(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-        let items: Vec<OrderDto> = rows.iter().map(map_order).collect();
+        let (rows, total) = state
+            .dao
+            .list_orders_for_user(actor.id, page_req.offset(), page_req.size)
+            .await?;
+        let items: Vec<OrderDto> = rows.into_iter().map(Into::into).collect();
         return Ok(Json(ApiPageResponse::new(items, page_req, total)).into_response());
     }
-
-    let rows = sqlx::query(
-        "SELECT id, user_id, total_amount, status, customer_email, coupon_code, \
-         payment_intent_id, delivery_address, estimated_delivery_date, expected_delivery_time \
-         FROM orders WHERE user_id = $1 ORDER BY id ASC LIMIT $2",
-    )
-    .bind(actor.id)
-    .bind(MAX_PAGE_SIZE)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    let items: Vec<OrderDto> = rows.iter().map(map_order).collect();
+    let (rows, _) = state
+        .dao
+        .list_orders_for_user(actor.id, 0, MAX_PAGE_SIZE)
+        .await?;
+    let items: Vec<OrderDto> = rows.into_iter().map(Into::into).collect();
     Ok(Json(items).into_response())
 }
 
@@ -216,23 +185,15 @@ async fn get_order_by_id(
     Path(id): Path<i64>,
 ) -> Result<Json<OrderDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT id, user_id, total_amount, status, customer_email, coupon_code, \
-         payment_intent_id, delivery_address, estimated_delivery_date, expected_delivery_time \
-         FROM orders WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("Order not found".to_string()))?;
-
-    let order = map_order(&row);
+    let order = state
+        .dao
+        .get_order_by_id(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Order not found".to_string()))?;
     if !can_access_order(&actor, order.user_id) {
         return Err(ApiError::Forbidden("insufficient permissions".to_string()));
     }
-    Ok(Json(order))
+    Ok(Json(order.into()))
 }
 
 async fn get_order_history(
@@ -241,43 +202,19 @@ async fn get_order_history(
     Path(id): Path<i64>,
 ) -> Result<Json<Vec<OrderStatusHistoryDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let owner: Option<Option<i64>> = sqlx::query_scalar("SELECT user_id FROM orders WHERE id = $1")
-        .bind(id)
-        .fetch_optional(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    let Some(order_user_id) = owner else {
-        return Err(ApiError::NotFound("Order not found".to_string()));
-    };
-    if !can_access_order(&actor, order_user_id) {
+    let order = state
+        .dao
+        .get_order_by_id(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Order not found".to_string()))?;
+    if !can_access_order(&actor, order.user_id) {
         return Err(ApiError::Forbidden("insufficient permissions".to_string()));
     }
-
-    let rows = sqlx::query(
-        "SELECT id, order_id, status, message, updated_at FROM order_status_history \
-         WHERE order_id = $1 ORDER BY updated_at ASC, id ASC",
-    )
-    .bind(id)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    let history = rows
-        .iter()
-        .map(|row| OrderStatusHistoryDto {
-            id: row.get("id"),
-            order_id: row.get("order_id"),
-            status: row.get("status"),
-            message: row.get("message"),
-            updated_at: row.get("updated_at"),
-        })
-        .collect();
-    Ok(Json(history))
+    let rows = state.dao.get_order_history(id).await?;
+    Ok(Json(rows.into_iter().map(Into::into).collect()))
 }
 
-/// Commerce is disabled at launch (`APP_COMMERCE_ENABLED=false`). Fails closed with `503`
-/// even if toggled on until live Stripe payment verification is configured.
+/// Commerce is disabled at launch (`APP_COMMERCE_ENABLED=false`). Fails closed with `503`.
 async fn create_order(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -292,12 +229,11 @@ async fn create_order(
             "Delivery address is too long".to_string(),
         ));
     }
-    let has_items = req.items.as_ref().map(|v| !v.is_empty()).unwrap_or(false);
+    let has_items = req.items.as_ref().is_some_and(|v| !v.is_empty());
     let has_payment = req
         .payment_intent_id
         .as_deref()
-        .map(|p| !p.trim().is_empty())
-        .unwrap_or(false);
+        .is_some_and(|p| !p.trim().is_empty());
     if !has_items || !has_payment {
         return Err(ApiError::BadRequest(
             "A verified payment and cart items are required".to_string(),
@@ -328,68 +264,28 @@ async fn update_order_status(
         _ => None,
     };
 
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let order = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let existing = sqlx::query(
-            "SELECT user_id, status, estimated_delivery_date, expected_delivery_time \
-             FROM orders WHERE id = $1",
+    let existing = state
+        .dao
+        .get_order_by_id(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Order not found".to_string()))?;
+    if !can_access_order(&actor, existing.user_id) {
+        return Err(ApiError::Forbidden("insufficient permissions".to_string()));
+    }
+    validate_status_transition(&actor, &existing.status, &requested_status)?;
+
+    let updated = state
+        .dao
+        .update_order_status_tx(
+            id,
+            &requested_status,
+            parsed_date,
+            update.expected_delivery_time,
+            &format!("Order status updated to {requested_status}"),
         )
-        .bind(id)
-        .fetch_optional(&mut *tx)
-        .await?;
-        let Some(row) = existing else {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::NotFound("Order not found".to_string())));
-        };
-        let order_user_id: Option<i64> = row.get("user_id");
-        if !can_access_order(&actor, order_user_id) {
-            tx.rollback().await.ok();
-            return Ok(Err(ApiError::Forbidden(
-                "insufficient permissions".to_string(),
-            )));
-        }
-        let current_status: String = row.get("status");
-        if let Err(err) = validate_status_transition(&actor, &current_status, &requested_status) {
-            tx.rollback().await.ok();
-            return Ok(Err(err));
-        }
-
-        let next_date = parsed_date.or_else(|| row.get("estimated_delivery_date"));
-        let next_time = update
-            .expected_delivery_time
-            .clone()
-            .or_else(|| row.get("expected_delivery_time"));
-
-        let updated = sqlx::query(
-            "UPDATE orders SET status = $2, estimated_delivery_date = $3, expected_delivery_time = $4 \
-             WHERE id = $1 \
-             RETURNING id, user_id, total_amount, status, customer_email, coupon_code, \
-                       payment_intent_id, delivery_address, estimated_delivery_date, expected_delivery_time",
-        )
-        .bind(id)
-        .bind(&requested_status)
-        .bind(next_date)
-        .bind(next_time)
-        .fetch_one(&mut *tx)
-        .await?;
-
-        sqlx::query(
-            "INSERT INTO order_status_history (order_id, status, message) VALUES ($1, $2, $3)",
-        )
-        .bind(id)
-        .bind(&requested_status)
-        .bind(format!("Order status updated to {requested_status}"))
-        .execute(&mut *tx)
-        .await?;
-
-        tx.commit().await?;
-        Ok::<Result<OrderDto, ApiError>, sqlx::Error>(Ok(map_order(&updated)))
-    })
-    .await
-    .map_err(|_| ApiError::Internal)??;
-
-    Ok(Json(order))
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Order not found".to_string()))?;
+    Ok(Json(updated.into()))
 }
 
 #[cfg(test)]

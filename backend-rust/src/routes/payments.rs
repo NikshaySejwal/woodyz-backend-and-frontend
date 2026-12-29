@@ -12,12 +12,7 @@ use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 use uuid::Uuid;
 
-use crate::{
-    auth::resolve_auth_user,
-    db::{is_sqlx_occ_retryable, retry_occ, DEFAULT_OCC_MAX_ATTEMPTS},
-    error::ApiError,
-    state::AppState,
-};
+use crate::{auth::resolve_auth_user, error::ApiError, state::AppState};
 
 const WEBHOOK_TOLERANCE_SECS: i64 = 300;
 
@@ -59,8 +54,6 @@ fn validate_idempotency_key(headers: &HeaderMap) -> Result<Uuid, ApiError> {
     Ok(parsed)
 }
 
-/// Validates `Idempotency-Key` BEFORE checking `commerce_enabled` (matching `PaymentControllerTest`).
-/// Stripe payment intents remain disabled (`503`) at launch.
 async fn create_payment_intent(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -76,7 +69,6 @@ async fn create_payment_intent(
         )
             .into_response());
     }
-
     let items = req
         .items
         .filter(|v| !v.is_empty())
@@ -92,7 +84,6 @@ async fn create_payment_intent(
             return Err(ApiError::BadRequest("Quantity out of bounds".to_string()));
         }
     }
-
     Ok((
         StatusCode::SERVICE_UNAVAILABLE,
         Json(json!({ "error": "Card payments are temporarily unavailable" })),
@@ -100,7 +91,6 @@ async fn create_payment_intent(
         .into_response())
 }
 
-/// Pure RFC 2104 HMAC-SHA256 using `sha2::Sha256` (no extra crate dependency).
 fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
     const BLOCK_SIZE: usize = 64;
     let mut k = [0u8; BLOCK_SIZE];
@@ -127,7 +117,6 @@ fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
     outer.finalize().into()
 }
 
-/// Verifies Stripe's `Stripe-Signature` header (`t=...,v1=...`) in constant time.
 pub fn verify_stripe_signature(payload: &str, sig_header: &str, secret: &str, now_ts: i64) -> bool {
     let mut timestamp: Option<i64> = None;
     let mut v1_sigs: Vec<&str> = Vec::new();
@@ -174,84 +163,22 @@ async fn handle_webhook(
     if !verify_stripe_signature(&body, sig_header, secret, Utc::now().timestamp()) {
         return Err(ApiError::BadRequest("Invalid Stripe webhook".to_string()));
     }
-
     let event: Value = serde_json::from_str(&body)
         .map_err(|_| ApiError::BadRequest("Invalid Stripe webhook".to_string()))?;
     let event_id = event
         .get("id")
         .and_then(Value::as_str)
-        .ok_or_else(|| ApiError::BadRequest("Invalid Stripe webhook".to_string()))?
-        .to_string();
+        .ok_or_else(|| ApiError::BadRequest("Invalid Stripe webhook".to_string()))?;
     let event_type = event
         .get("type")
         .and_then(Value::as_str)
-        .ok_or_else(|| ApiError::BadRequest("Invalid Stripe webhook".to_string()))?
-        .to_string();
-    let payment_intent_id = event
-        .pointer("/data/object/id")
-        .and_then(Value::as_str)
-        .map(ToString::to_string);
+        .ok_or_else(|| ApiError::BadRequest("Invalid Stripe webhook".to_string()))?;
+    let payment_intent_id = event.pointer("/data/object/id").and_then(Value::as_str);
 
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let recorded = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let exists: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM stripe_webhook_events WHERE stripe_event_id = $1)",
-        )
-        .bind(&event_id)
-        .fetch_one(&mut *tx)
+    let recorded = state
+        .dao
+        .record_stripe_webhook_event(event_id, event_type, payment_intent_id)
         .await?;
-        if exists {
-            tx.rollback().await.ok();
-            return Ok::<bool, sqlx::Error>(false);
-        }
-
-        sqlx::query(
-            "INSERT INTO stripe_webhook_events (stripe_event_id, event_type, payment_intent_id) \
-             VALUES ($1, $2, $3)",
-        )
-        .bind(&event_id)
-        .bind(&event_type)
-        .bind(payment_intent_id.as_deref())
-        .execute(&mut *tx)
-        .await?;
-
-        if let Some(pi_id) = payment_intent_id.as_deref() {
-            let next_state = match event_type.as_str() {
-                "payment_intent.succeeded" => Some(("Paid", "Payment confirmed via Stripe webhook")),
-                "payment_intent.payment_failed" => {
-                    Some(("Payment Failed", "Payment failed via Stripe webhook"))
-                }
-                _ => None,
-            };
-            if let Some((status, message)) = next_state {
-                let order_id: Option<i64> = sqlx::query_scalar(
-                    "UPDATE orders SET status = $2 \
-                     WHERE payment_intent_id = $1 AND LOWER(status) = 'pending' \
-                     RETURNING id",
-                )
-                .bind(pi_id)
-                .bind(status)
-                .fetch_optional(&mut *tx)
-                .await?;
-                if let Some(oid) = order_id {
-                    sqlx::query(
-                        "INSERT INTO order_status_history (order_id, status, message) VALUES ($1, $2, $3)",
-                    )
-                    .bind(oid)
-                    .bind(status)
-                    .bind(message)
-                    .execute(&mut *tx)
-                    .await?;
-                }
-            }
-        }
-        tx.commit().await?;
-        Ok(true)
-    })
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
     Ok(Json(json!({ "received": true, "duplicate": !recorded })).into_response())
 }
 
