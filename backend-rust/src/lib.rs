@@ -36,6 +36,9 @@ pub fn build_app_router(state: AppState) -> Router {
         .merge(routes::support::router())
         .merge(routes::analytics::router())
         .merge(routes::admin_search::router())
+        .merge(routes::manufacturing_quotes::router())
+        .merge(routes::manufacturing_content::router())
+        .merge(routes::manufacturing_catalog::router())
         .layer(middleware::from_fn_with_state(
             state.clone(),
             audit::admin_audit_middleware,
@@ -182,6 +185,10 @@ mod tests {
             "/api/support/user",
             "/api/analytics/summary",
             "/api/admin/search?q=wood",
+            "/api/manufacturing/quotes/admin",
+            "/api/admin/manufacturing/quotes",
+            "/api/admin/manufacturing-content",
+            "/api/admin/manufacturing/catalog",
         ] {
             let resp = app
                 .clone()
