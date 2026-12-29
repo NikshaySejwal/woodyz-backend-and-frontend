@@ -4,7 +4,7 @@ use axum::{
     response::Response,
 };
 use chrono::{Duration, Utc};
-use sqlx::{PgPool, Row};
+use sqlx::PgPool;
 
 use crate::auth::{extract_token, verify_jwt, Role};
 use crate::error::ApiError;
@@ -118,41 +118,28 @@ pub async fn admin_audit_middleware(
         return resp;
     };
     let status_code = i32::from(resp.status().as_u16());
-    let Ok(pool) = state.db.get().await else {
-        tracing::warn!("skipping admin audit record: database unavailable");
+    let Ok(Some(user)) = state.dao.find_user_by_username(&username).await else {
         return resp;
     };
-    let row = match sqlx::query("SELECT id, role FROM users WHERE username = $1")
-        .bind(&username)
-        .fetch_optional(&pool)
-        .await
-    {
-        Ok(Some(row)) => row,
-        Ok(None) => return resp,
-        Err(e) => {
-            tracing::warn!(error = %e, "skipping admin audit record: actor lookup failed");
-            return resp;
-        }
-    };
-    let role_str: String = row.get("role");
-    let Some(role) = Role::parse(&role_str) else {
+    let Some(role) = Role::parse(&user.role) else {
         return resp;
     };
     if !is_audit_actor(role) || (!is_legacy_admin(role) && !path.starts_with("/api/admin/")) {
         return resp;
     }
 
-    let actor_id: i64 = row.get("id");
     let (action, resource_type, resource_id) = parse_audit_target(&method, &path);
-    if let Err(e) = record_admin_audit(
-        &pool,
-        actor_id,
-        &action,
-        &resource_type,
-        resource_id,
-        status_code,
-    )
-    .await
+    if let Err(e) = state
+        .dao
+        .record_admin_audit_event(
+            user.id,
+            &action,
+            &resource_type,
+            resource_id,
+            status_code,
+            state.config.audit_retention_days,
+        )
+        .await
     {
         tracing::warn!(error = %e, %action, "best-effort admin audit insert failed");
     }

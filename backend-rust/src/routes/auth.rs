@@ -10,18 +10,15 @@ use chrono::{Duration, Utc};
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use sqlx::Row;
-use uuid::Uuid;
 
 use crate::{
     auth::{hash_password, sign_jwt, verify_password, AUTH_COOKIE_NAME},
-    db::{is_sqlx_occ_retryable, retry_occ, sqlx_sqlstate, DEFAULT_OCC_MAX_ATTEMPTS},
+    dao::models::UserRecord,
     error::ApiError,
     state::AppState,
 };
 
 const RESET_EXPIRATION_MINUTES: i64 = 30;
-const UNIQUE_VIOLATION: &str = "23505";
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -72,31 +69,21 @@ async fn login(
     if username.is_empty() || req.password.is_empty() {
         return Err(ApiError::Unauthorized("Invalid credentials".to_string()));
     }
-
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query("SELECT username, password, blacklisted FROM users WHERE username = $1")
-        .bind(username)
-        .fetch_optional(&pool)
-        .await
-        .map_err(|e| {
-            tracing::error!(error = %e, "login lookup failed");
-            ApiError::Internal
-        })?
+    let user = state
+        .dao
+        .find_user_by_username(username)
+        .await?
         .ok_or_else(|| ApiError::Unauthorized("Invalid credentials".to_string()))?;
 
-    let stored_hash: String = row.get("password");
-    let blacklisted: bool = row.get("blacklisted");
-    let db_username: String = row.get("username");
-
-    if !verify_password(&req.password, &stored_hash) {
+    if !verify_password(&req.password, &user.password) {
         return Err(ApiError::Unauthorized("Invalid credentials".to_string()));
     }
-    if blacklisted {
+    if user.blacklisted {
         return Err(ApiError::Forbidden("Account is disabled".to_string()));
     }
 
     let token = sign_jwt(
-        &db_username,
+        &user.username,
         &state.config.jwt_secret,
         state.config.jwt_expiration_ms,
     )
@@ -151,37 +138,29 @@ async fn signup(
         ));
     }
 
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let existing = sqlx::query("SELECT 1 FROM users WHERE username = $1 OR email = $2")
-        .bind(username)
-        .bind(&email)
-        .fetch_optional(&pool)
-        .await
-        .map_err(|e| {
-            tracing::error!(error = %e, "signup uniqueness check failed");
-            ApiError::Internal
-        })?;
-    if existing.is_some() {
+    if state.dao.find_user_by_username(username).await?.is_some()
+        || state.dao.find_user_by_email(&email).await?.is_some()
+    {
         return Err(ApiError::BadRequest(
             "Username or email is already taken".to_string(),
         ));
     }
 
     let hashed = hash_password(&req.password).map_err(|_| ApiError::Internal)?;
-    sqlx::query("INSERT INTO users (username, email, password, role, email_verified, blacklisted) VALUES ($1, $2, $3, 'USER', FALSE, FALSE)")
-        .bind(username)
-        .bind(&email)
-        .bind(hashed)
-        .execute(&pool)
-        .await
-        .map_err(|e| {
-            if sqlx_sqlstate(&e).as_deref() == Some(UNIQUE_VIOLATION) {
-                ApiError::BadRequest("Username or email is already taken".to_string())
-            } else {
-                tracing::error!(error = %e, "signup insert failed");
-                ApiError::Internal
-            }
-        })?;
+    state
+        .dao
+        .create_user(UserRecord {
+            id: 0,
+            username: username.to_string(),
+            email,
+            password: hashed,
+            role: "USER".to_string(),
+            address: None,
+            phone: None,
+            email_verified: false,
+            blacklisted: false,
+        })
+        .await?;
 
     Ok((StatusCode::OK, "User registered successfully!"))
 }
@@ -198,35 +177,19 @@ async fn forgot_password(
         return Err(ApiError::BadRequest("Invalid email address".to_string()));
     }
 
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    if let Some(row) = sqlx::query("SELECT id, email FROM users WHERE email = $1")
-        .bind(&email)
-        .fetch_optional(&pool)
-        .await
-        .map_err(|e| {
-            tracing::error!(error = %e, "forgot password lookup failed");
-            ApiError::Internal
-        })?
-    {
-        let user_id: i64 = row.get("id");
-        let user_email: String = row.get("email");
+    if let Some(user) = state.dao.find_user_by_email(&email).await? {
         let raw_token = generate_reset_token();
         let token_hash = hash_reset_token(&raw_token);
         let expires_at = Utc::now() + Duration::minutes(RESET_EXPIRATION_MINUTES);
-        if let Err(err) = sqlx::query(
-            "INSERT INTO password_reset_tokens (id, token_hash, expires_at, used, user_id) VALUES ($1, $2, $3, FALSE, $4)",
-        )
-        .bind(Uuid::new_v4())
-        .bind(token_hash)
-        .bind(expires_at)
-        .bind(user_id)
-        .execute(&pool)
-        .await
+        if let Err(err) = state
+            .dao
+            .store_password_reset_token(&user, &token_hash, expires_at)
+            .await
         {
             tracing::warn!(error = %err, "failed to store password reset token");
         } else if let Err(err) = state
             .email
-            .send_password_reset_email(&user_email, &raw_token)
+            .send_password_reset_email(&user.email, &raw_token)
             .await
         {
             tracing::warn!(%err, "unable to send password reset email");
@@ -250,46 +213,10 @@ async fn reset_password(
 
     let token_hash = hash_reset_token(req.token.trim());
     let new_hash = hash_password(&req.new_password).map_err(|_| ApiError::Internal)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let ok = retry_occ(DEFAULT_OCC_MAX_ATTEMPTS, is_sqlx_occ_retryable, || async {
-        let mut tx = pool.begin().await?;
-        let Some(row) = sqlx::query(
-            "SELECT id, user_id, expires_at, used FROM password_reset_tokens WHERE token_hash = $1",
-        )
-        .bind(&token_hash)
-        .fetch_optional(&mut *tx)
-        .await?
-        else {
-            return Ok::<bool, sqlx::Error>(false);
-        };
-
-        let token_id: Uuid = row.get("id");
-        let user_id: i64 = row.get("user_id");
-        let expires_at: chrono::DateTime<Utc> = row.get("expires_at");
-        let used: bool = row.get("used");
-        if used || expires_at < Utc::now() {
-            return Ok(false);
-        }
-
-        sqlx::query("UPDATE users SET password = $1 WHERE id = $2")
-            .bind(&new_hash)
-            .bind(user_id)
-            .execute(&mut *tx)
-            .await?;
-        sqlx::query("UPDATE password_reset_tokens SET used = TRUE WHERE id = $1")
-            .bind(token_id)
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-        Ok(true)
-    })
-    .await
-    .map_err(|e| {
-        tracing::error!(error = %e, "reset password txn failed");
-        ApiError::Internal
-    })?;
-
+    let ok = state
+        .dao
+        .consume_reset_token_and_update_password(&token_hash, &new_hash)
+        .await?;
     if !ok {
         return Err(ApiError::BadRequest(
             "Invalid or expired reset token.".to_string(),

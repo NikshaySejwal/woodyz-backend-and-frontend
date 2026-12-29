@@ -256,16 +256,14 @@ pub async fn rate_limit_middleware(
         return next.run(req).await;
     };
     let identity = resolve_identity(rule, req.headers(), &state.config.jwt_secret);
-    let pool = match state.db.get().await {
-        Ok(pool) => pool,
-        Err(e) => {
-            tracing::error!(error = %e, "rate limiter database unavailable");
-            return ApiError::ServiceUnavailable.into_response();
-        }
-    };
-    match check_rate_limit(&pool, rule, &identity).await {
-        Ok(()) => next.run(req).await,
-        Err(ApiError::TooManyRequests(_)) => too_many_requests_response(rule.window_seconds),
+    let key = hashed_bucket_key(rule.bucket, &identity);
+    match state
+        .dao
+        .check_and_increment_rate_limit(&key, rule.window_seconds)
+        .await
+    {
+        Ok(count) if count > rule.max_requests => too_many_requests_response(rule.window_seconds),
+        Ok(_) => next.run(req).await,
         Err(err) => err.into_response(),
     }
 }

@@ -2,7 +2,6 @@ use axum::http::{header, HeaderMap};
 use chrono::Utc;
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 use thiserror::Error;
 
 use crate::{error::ApiError, state::AppState};
@@ -181,25 +180,21 @@ pub async fn resolve_auth_user(
         extract_token(headers).ok_or_else(|| ApiError::Unauthorized("Unauthorized".to_string()))?;
     let claims = verify_jwt(&token, &state.config.jwt_secret)
         .map_err(|_| ApiError::Unauthorized("Invalid or expired token".to_string()))?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query("SELECT id, username, role, blacklisted FROM users WHERE username = $1")
-        .bind(&claims.sub)
-        .fetch_optional(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?
+    let user = state
+        .dao
+        .find_user_by_username(&claims.sub)
+        .await?
         .ok_or_else(|| ApiError::Unauthorized("Unauthorized".to_string()))?;
 
-    let blacklisted: bool = row.get("blacklisted");
-    if blacklisted {
+    if user.blacklisted {
         return Err(ApiError::Forbidden("Account is disabled".to_string()));
     }
-    let role_str: String = row.get("role");
-    let role = Role::parse(&role_str)
+    let role = Role::parse(&user.role)
         .ok_or_else(|| ApiError::Forbidden("Invalid account role".to_string()))?;
 
     Ok(AuthUser {
-        id: row.get("id"),
-        username: row.get("username"),
+        id: user.id,
+        username: user.username,
         role,
     })
 }

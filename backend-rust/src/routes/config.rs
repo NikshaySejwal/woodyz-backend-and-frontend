@@ -13,21 +13,13 @@ async fn get_config(
 ) -> Result<Json<Value>, ApiError> {
     let auth = resolve_auth_user(&state, &headers).await?;
     auth.require_admin()?;
-    let status = match state.db.get().await {
-        Ok(pool) => match sqlx::query_scalar::<_, i32>("SELECT 1")
-            .fetch_one(&pool)
-            .await
-        {
-            Ok(_) => "DB: Connected",
-            Err(err) => {
-                tracing::error!(error = %err, "database health check failed");
-                "DB: Unavailable"
-            }
-        },
-        Err(err) => {
-            tracing::error!(error = %err, "database pool unavailable");
-            "DB: Unavailable"
-        }
+    let status = if state.dao.ping().await {
+        "DB: Connected"
+    } else {
+        "DB: Unavailable"
     };
-    Ok(Json(json!({ "databaseStatus": status })))
+    Ok(Json(json!({
+        "databaseStatus": status,
+        "databaseBackend": state.dao.backend().as_str(),
+    })))
 }

@@ -21,6 +21,8 @@ pub struct AppConfig {
     pub company_gst_state_code: Option<String>,
     pub company_gstin: Option<String>,
     pub company_billing_address: Option<String>,
+    pub db_backend: String,
+    pub dynamodb_table: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -79,6 +81,8 @@ impl AppConfig {
             company_gst_state_code: non_empty("APP_COMPANY_GST_STATE_CODE"),
             company_gstin: non_empty("APP_COMPANY_GSTIN"),
             company_billing_address: non_empty("APP_COMPANY_BILLING_ADDRESS"),
+            db_backend: non_empty("DB_BACKEND").unwrap_or_else(|| "dynamodb".to_string()),
+            dynamodb_table: non_empty("DYNAMODB_TABLE"),
         })
     }
 }
