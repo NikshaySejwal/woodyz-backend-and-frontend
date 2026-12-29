@@ -7,9 +7,8 @@ use axum::{
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::Row;
 
-use crate::{auth::resolve_auth_user, error::ApiError, state::AppState};
+use crate::{auth::resolve_auth_user, dao::models::CouponRecord, error::ApiError, state::AppState};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -19,6 +18,18 @@ pub struct CouponDto {
     pub discount_percent: f64,
     pub active: bool,
     pub expires_at: Option<NaiveDateTime>,
+}
+
+impl From<CouponRecord> for CouponDto {
+    fn from(c: CouponRecord) -> Self {
+        Self {
+            id: c.id,
+            code: c.code,
+            discount_percent: c.discount_percent,
+            active: c.active,
+            expires_at: c.expires_at,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -46,16 +57,6 @@ pub fn router() -> Router<AppState> {
         )
 }
 
-fn map_coupon(row: &sqlx::postgres::PgRow) -> CouponDto {
-    CouponDto {
-        id: row.get("id"),
-        code: row.get("code"),
-        discount_percent: row.get("discount_percent"),
-        active: row.get("active"),
-        expires_at: row.get("expires_at"),
-    }
-}
-
 fn validate_code(raw: Option<&str>) -> Result<String, ApiError> {
     let trimmed = raw.unwrap_or("").trim();
     if trimmed.is_empty() || trimmed.len() > 80 {
@@ -66,7 +67,7 @@ fn validate_code(raw: Option<&str>) -> Result<String, ApiError> {
     Ok(trimmed.to_string())
 }
 
-fn validate_coupon_input(input: &CouponInput) -> Result<(String, f64, bool), ApiError> {
+fn validate_coupon_input(input: &CouponInput) -> Result<CouponRecord, ApiError> {
     let code = validate_code(input.code.as_deref())?;
     let discount = input.discount_percent.unwrap_or(0.0);
     if !discount.is_finite() || discount <= 0.0 || discount > 100.0 {
@@ -74,7 +75,13 @@ fn validate_coupon_input(input: &CouponInput) -> Result<(String, f64, bool), Api
             "discountPercent must be greater than 0 and at most 100".to_string(),
         ));
     }
-    Ok((code, discount, input.active.unwrap_or(true)))
+    Ok(CouponRecord {
+        id: 0,
+        code,
+        discount_percent: discount,
+        active: input.active.unwrap_or(true),
+        expires_at: input.expires_at,
+    })
 }
 
 async fn validate_coupon(
@@ -82,23 +89,14 @@ async fn validate_coupon(
     Json(req): Json<CouponValidationRequest>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let code = validate_code(req.code.as_deref())?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT code, discount_percent FROM coupons \
-         WHERE LOWER(code) = LOWER($1) AND active = TRUE \
-           AND (expires_at IS NULL OR expires_at >= CURRENT_TIMESTAMP)",
-    )
-    .bind(&code)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("Coupon is invalid, inactive, or expired".to_string()))?;
-
-    let saved_code: String = row.get("code");
-    let discount: f64 = row.get("discount_percent");
+    let coupon = state
+        .dao
+        .find_valid_coupon_by_code(&code)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Coupon is invalid, inactive, or expired".to_string()))?;
     Ok(Json(json!({
-        "code": saved_code,
-        "discountPercent": discount,
+        "code": coupon.code,
+        "discountPercent": coupon.discount_percent,
     })))
 }
 
@@ -108,14 +106,8 @@ async fn list_coupons(
 ) -> Result<Json<Vec<CouponDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, code, discount_percent, active, expires_at FROM coupons ORDER BY id ASC",
-    )
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(Json(rows.iter().map(map_coupon).collect()))
+    let rows = state.dao.list_coupons().await?;
+    Ok(Json(rows.into_iter().map(Into::into).collect()))
 }
 
 async fn create_coupon(
@@ -125,35 +117,9 @@ async fn create_coupon(
 ) -> Result<(StatusCode, Json<CouponDto>), ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let (code, discount, active) = validate_coupon_input(&input)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let exists: bool =
-        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM coupons WHERE LOWER(code) = LOWER($1))")
-            .bind(&code)
-            .fetch_one(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-    if exists {
-        return Err(ApiError::BadRequest(
-            "Coupon code already exists".to_string(),
-        ));
-    }
-
-    let row = sqlx::query(
-        "INSERT INTO coupons (code, discount_percent, active, expires_at) \
-         VALUES ($1, $2, $3, $4) \
-         RETURNING id, code, discount_percent, active, expires_at",
-    )
-    .bind(&code)
-    .bind(discount)
-    .bind(active)
-    .bind(input.expires_at)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::BadRequest("Unable to create coupon".to_string()))?;
-
-    Ok((StatusCode::CREATED, Json(map_coupon(&row))))
+    let record = validate_coupon_input(&input)?;
+    let created = state.dao.create_coupon(record).await?;
+    Ok((StatusCode::CREATED, Json(created.into())))
 }
 
 async fn update_coupon(
@@ -164,25 +130,14 @@ async fn update_coupon(
 ) -> Result<Json<CouponDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let (code, discount, active) = validate_coupon_input(&input)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = sqlx::query(
-        "UPDATE coupons SET code = $2, discount_percent = $3, active = $4, expires_at = $5 \
-         WHERE id = $1 \
-         RETURNING id, code, discount_percent, active, expires_at",
-    )
-    .bind(id)
-    .bind(&code)
-    .bind(discount)
-    .bind(active)
-    .bind(input.expires_at)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::BadRequest("Unable to update coupon".to_string()))?
-    .ok_or_else(|| ApiError::NotFound("Coupon not found".to_string()))?;
-
-    Ok(Json(map_coupon(&row)))
+    let mut record = validate_coupon_input(&input)?;
+    record.id = id;
+    let updated = state
+        .dao
+        .update_coupon(record)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Coupon not found".to_string()))?;
+    Ok(Json(updated.into()))
 }
 
 async fn delete_coupon(
@@ -192,13 +147,7 @@ async fn delete_coupon(
 ) -> Result<StatusCode, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let res = sqlx::query("DELETE FROM coupons WHERE id = $1")
-        .bind(id)
-        .execute(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    if res.rows_affected() == 0 {
+    if !state.dao.delete_coupon(id).await? {
         return Err(ApiError::NotFound("Coupon not found".to_string()));
     }
     Ok(StatusCode::NO_CONTENT)

@@ -7,10 +7,10 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::Row;
 
 use crate::{
     auth::resolve_auth_user,
+    dao::models::ProductRecord,
     error::ApiError,
     pagination::{ApiPageResponse, PageRequest, MAX_PAGE_SIZE},
     state::AppState,
@@ -33,6 +33,20 @@ pub struct ProductPublicDto {
     pub published: bool,
 }
 
+impl From<ProductRecord> for ProductPublicDto {
+    fn from(p: ProductRecord) -> Self {
+        Self {
+            id: p.id,
+            name: p.name,
+            description: p.description,
+            price: p.price,
+            category: p.category,
+            image_url: p.image_url,
+            published: p.published,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProductAdminDto {
@@ -44,6 +58,21 @@ pub struct ProductAdminDto {
     pub image_url: Option<String>,
     pub published: Option<bool>,
     pub stock_quantity: Option<i32>,
+}
+
+impl From<ProductRecord> for ProductAdminDto {
+    fn from(p: ProductRecord) -> Self {
+        Self {
+            id: Some(p.id),
+            name: Some(p.name),
+            description: p.description,
+            price: Some(p.price),
+            category: p.category,
+            image_url: p.image_url,
+            published: Some(p.published),
+            stock_quantity: p.stock_quantity,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -79,44 +108,17 @@ pub fn router() -> Router<AppState> {
         .route("/uploads/{filename}", get(get_product_image))
 }
 
-fn map_public_row(row: &sqlx::postgres::PgRow) -> ProductPublicDto {
-    ProductPublicDto {
-        id: row.get("id"),
-        name: row.get("name"),
-        description: row.get("description"),
-        price: row.get("price"),
-        category: row.get("category"),
-        image_url: row.get("image_url"),
-        published: row.get("published"),
-    }
-}
-
-fn map_admin_row(row: &sqlx::postgres::PgRow) -> ProductAdminDto {
-    ProductAdminDto {
-        id: Some(row.get("id")),
-        name: Some(row.get("name")),
-        description: row.get("description"),
-        price: Some(row.get("price")),
-        category: row.get("category"),
-        image_url: row.get("image_url"),
-        published: Some(row.get("published")),
-        stock_quantity: row.get("stock_quantity"),
-    }
-}
-
 fn normalize_category(raw: Option<&str>) -> Option<String> {
     raw.map(str::trim)
         .filter(|c| !c.is_empty() && !c.eq_ignore_ascii_case("All"))
         .map(ToString::to_string)
 }
 
-fn validate_product(req: &ProductAdminDto) -> Result<(String, bool, f64), ApiError> {
-    if let Some(stock) = req.stock_quantity {
-        if stock < 0 {
-            return Err(ApiError::BadRequest(
-                "Stock quantity cannot be negative".to_string(),
-            ));
-        }
+fn validate_product(req: &ProductAdminDto) -> Result<ProductRecord, ApiError> {
+    if req.stock_quantity.is_some_and(|s| s < 0) {
+        return Err(ApiError::BadRequest(
+            "Stock quantity cannot be negative".to_string(),
+        ));
     }
     let published = req.published.unwrap_or(true);
     let name = req.name.as_deref().unwrap_or("").trim().to_string();
@@ -125,8 +127,7 @@ fn validate_product(req: &ProductAdminDto) -> Result<(String, bool, f64), ApiErr
         let description_ok = req
             .description
             .as_deref()
-            .map(|d| !d.trim().is_empty())
-            .unwrap_or(false);
+            .is_some_and(|d| !d.trim().is_empty());
         if name.is_empty() || !description_ok || !price.is_finite() || price <= 0.0 {
             return Err(ApiError::BadRequest(
                 "Published products require a name, description, and positive price".to_string(),
@@ -135,7 +136,16 @@ fn validate_product(req: &ProductAdminDto) -> Result<(String, bool, f64), ApiErr
     } else if !price.is_finite() || price < 0.0 {
         return Err(ApiError::BadRequest("Invalid product price".to_string()));
     }
-    Ok((name, published, price))
+    Ok(ProductRecord {
+        id: 0,
+        name,
+        description: req.description.clone(),
+        price,
+        category: req.category.clone(),
+        image_url: req.image_url.clone(),
+        published,
+        stock_quantity: req.stock_quantity,
+    })
 }
 
 async fn list_products(
@@ -143,75 +153,32 @@ async fn list_products(
     Query(query): Query<ProductListQuery>,
 ) -> Result<Response, ApiError> {
     let category = normalize_category(query.category.as_deref());
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
     if let Some(page) = query.page {
         let page_req = PageRequest::validate(page, query.size.unwrap_or(24))?;
-        let search_pattern = query
-            .q
-            .as_deref()
-            .map(str::trim)
-            .filter(|q| !q.is_empty())
-            .map(|q| format!("%{}%", q.to_lowercase()));
-
-        // Parenthesized search predicate prevents leaking unpublished products.
-        let total: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM products \
-             WHERE published = TRUE \
-               AND ($1::text IS NULL OR category = $1) \
-               AND ($2::text IS NULL OR LOWER(COALESCE(name, '')) LIKE $2 OR LOWER(COALESCE(description, '')) LIKE $2)",
-        )
-        .bind(&category)
-        .bind(&search_pattern)
-        .fetch_one(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-
-        let rows = sqlx::query(
-            "SELECT id, name, description, price, category, image_url, published FROM products \
-             WHERE published = TRUE \
-               AND ($1::text IS NULL OR category = $1) \
-               AND ($2::text IS NULL OR LOWER(COALESCE(name, '')) LIKE $2 OR LOWER(COALESCE(description, '')) LIKE $2) \
-             ORDER BY id ASC LIMIT $3 OFFSET $4",
-        )
-        .bind(&category)
-        .bind(&search_pattern)
-        .bind(page_req.size)
-        .bind(page_req.offset())
-        .fetch_all(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-
-        let items: Vec<ProductPublicDto> = rows.iter().map(map_public_row).collect();
+        let (rows, total) = state
+            .dao
+            .list_products(
+                true,
+                category.as_deref(),
+                query.q.as_deref(),
+                page_req.offset(),
+                page_req.size,
+            )
+            .await?;
+        let items: Vec<ProductPublicDto> = rows.into_iter().map(Into::into).collect();
         return Ok(Json(ApiPageResponse::new(items, page_req, total)).into_response());
     }
 
-    let rows = sqlx::query(
-        "SELECT id, name, description, price, category, image_url, published FROM products \
-         WHERE published = TRUE AND ($1::text IS NULL OR category = $1) \
-         ORDER BY id ASC LIMIT $2",
-    )
-    .bind(&category)
-    .bind(MAX_PAGE_SIZE)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    let items: Vec<ProductPublicDto> = rows.iter().map(map_public_row).collect();
+    let (rows, _) = state
+        .dao
+        .list_products(true, category.as_deref(), None, 0, MAX_PAGE_SIZE)
+        .await?;
+    let items: Vec<ProductPublicDto> = rows.into_iter().map(Into::into).collect();
     Ok(Json(items).into_response())
 }
 
 async fn list_categories(State(state): State<AppState>) -> Result<Json<Vec<String>>, ApiError> {
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let categories: Vec<String> = sqlx::query_scalar(
-        "SELECT DISTINCT category FROM products \
-         WHERE published = TRUE AND category IS NOT NULL AND category <> '' \
-         ORDER BY category ASC",
-    )
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(Json(categories))
+    Ok(Json(state.dao.list_product_categories().await?))
 }
 
 async fn list_products_admin(
@@ -221,36 +188,20 @@ async fn list_products_admin(
 ) -> Result<Response, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
     if let Some(page) = query.page {
         let page_req = PageRequest::validate(page, query.size.unwrap_or(25))?;
-        let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products")
-            .fetch_one(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-        let rows = sqlx::query(
-            "SELECT id, name, description, price, category, image_url, published, stock_quantity \
-             FROM products ORDER BY id ASC LIMIT $1 OFFSET $2",
-        )
-        .bind(page_req.size)
-        .bind(page_req.offset())
-        .fetch_all(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-        let items: Vec<ProductAdminDto> = rows.iter().map(map_admin_row).collect();
+        let (rows, total) = state
+            .dao
+            .list_products(false, None, None, page_req.offset(), page_req.size)
+            .await?;
+        let items: Vec<ProductAdminDto> = rows.into_iter().map(Into::into).collect();
         return Ok(Json(ApiPageResponse::new(items, page_req, total)).into_response());
     }
-
-    let rows = sqlx::query(
-        "SELECT id, name, description, price, category, image_url, published, stock_quantity \
-         FROM products ORDER BY id ASC LIMIT $1",
-    )
-    .bind(MAX_PAGE_SIZE)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    let items: Vec<ProductAdminDto> = rows.iter().map(map_admin_row).collect();
+    let (rows, _) = state
+        .dao
+        .list_products(false, None, None, 0, MAX_PAGE_SIZE)
+        .await?;
+    let items: Vec<ProductAdminDto> = rows.into_iter().map(Into::into).collect();
     Ok(Json(items).into_response())
 }
 
@@ -261,7 +212,6 @@ async fn upload_image(
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-
     let mut file_bytes: Option<Vec<u8>> = None;
     while let Some(field) = multipart
         .next_field()
@@ -277,7 +227,6 @@ async fn upload_image(
             break;
         }
     }
-
     let bytes =
         file_bytes.ok_or_else(|| ApiError::BadRequest("Image file is required".to_string()))?;
     let image_url = state.storage.put_image(&bytes).await?;
@@ -288,17 +237,12 @@ async fn get_product_by_id(
     State(state): State<AppState>,
     Path(id): Path<i64>,
 ) -> Result<Json<ProductPublicDto>, ApiError> {
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT id, name, description, price, category, image_url, published FROM products \
-         WHERE id = $1 AND published = TRUE",
-    )
-    .bind(id)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("Product not found".to_string()))?;
-    Ok(Json(map_public_row(&row)))
+    let product = state
+        .dao
+        .get_product_by_id(id, true)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Product not found".to_string()))?;
+    Ok(Json(product.into()))
 }
 
 async fn create_product(
@@ -308,26 +252,9 @@ async fn create_product(
 ) -> Result<Json<ProductAdminDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let (name, published, price) = validate_product(&req)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = sqlx::query(
-        "INSERT INTO products (name, description, price, category, image_url, published, stock_quantity) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7) \
-         RETURNING id, name, description, price, category, image_url, published, stock_quantity",
-    )
-    .bind(&name)
-    .bind(req.description.as_deref())
-    .bind(price)
-    .bind(req.category.as_deref())
-    .bind(req.image_url.as_deref())
-    .bind(published)
-    .bind(req.stock_quantity)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok(Json(map_admin_row(&row)))
+    let record = validate_product(&req)?;
+    let created = state.dao.create_product(record).await?;
+    Ok(Json(created.into()))
 }
 
 async fn update_product(
@@ -338,28 +265,14 @@ async fn update_product(
 ) -> Result<Json<ProductAdminDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let (name, published, price) = validate_product(&req)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let row = sqlx::query(
-        "UPDATE products SET name = $2, description = $3, price = $4, category = $5, \
-         image_url = $6, published = $7, stock_quantity = $8 WHERE id = $1 \
-         RETURNING id, name, description, price, category, image_url, published, stock_quantity",
-    )
-    .bind(id)
-    .bind(&name)
-    .bind(req.description.as_deref())
-    .bind(price)
-    .bind(req.category.as_deref())
-    .bind(req.image_url.as_deref())
-    .bind(published)
-    .bind(req.stock_quantity)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("Product not found".to_string()))?;
-
-    Ok(Json(map_admin_row(&row)))
+    let mut record = validate_product(&req)?;
+    record.id = id;
+    let updated = state
+        .dao
+        .update_product(record)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Product not found".to_string()))?;
+    Ok(Json(updated.into()))
 }
 
 async fn delete_product(
@@ -369,12 +282,7 @@ async fn delete_product(
 ) -> Result<StatusCode, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    sqlx::query("DELETE FROM products WHERE id = $1")
-        .bind(id)
-        .execute(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
+    state.dao.delete_product(id).await?;
     Ok(StatusCode::OK)
 }
 
@@ -384,18 +292,9 @@ async fn get_product_image(
 ) -> Result<Response, ApiError> {
     let _ = is_valid_image_filename(&filename)
         .ok_or_else(|| ApiError::NotFound("Image not found".to_string()))?;
-    let image_url = format!("/uploads/{filename}");
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let exists: bool =
-        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM products WHERE image_url = $1)")
-            .bind(&image_url)
-            .fetch_one(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-    if !exists {
+    if !state.dao.product_image_exists(&filename).await? {
         return Err(ApiError::NotFound("Image not found".to_string()));
     }
-
     let presigned = state
         .storage
         .presign_get_url(&filename, PRESIGNED_IMAGE_TTL_SECS)

@@ -99,14 +99,18 @@ impl DynamoClient {
 
     /// Atomically increments and returns the next 1-based integer ID for `counter_name`.
     pub async fn next_id(&self, counter_name: &str) -> Result<i64, DynamoError> {
+        self.add_counter(&format!("SEQ#{counter_name}"), 1).await
+    }
+
+    pub async fn add_counter(&self, pk: &str, delta: i64) -> Result<i64, DynamoError> {
         let (table, client) = self.client().await?;
         let out = client
             .update_item()
             .table_name(table)
-            .key(ATTR_PK, s(format!("SEQ#{counter_name}")))
+            .key(ATTR_PK, s(pk))
             .key(ATTR_SK, s("META"))
             .update_expression("ADD counter_val :inc")
-            .expression_attribute_values(":inc", n(1))
+            .expression_attribute_values(":inc", n(delta))
             .return_values(ReturnValue::UpdatedNew)
             .send()
             .await
@@ -119,6 +123,24 @@ impl DynamoClient {
             .ok_or_else(|| DynamoError::Sdk("missing counter_val".to_string()))?;
         raw.parse::<i64>()
             .map_err(|e| DynamoError::Sdk(e.to_string()))
+    }
+
+    pub async fn read_counter(&self, pk: &str) -> Result<i64, DynamoError> {
+        let (table, client) = self.client().await?;
+        let out = client
+            .get_item()
+            .table_name(table)
+            .key(ATTR_PK, s(pk))
+            .key(ATTR_SK, s("META"))
+            .send()
+            .await
+            .map_err(|e| DynamoError::Sdk(e.to_string()))?;
+        Ok(out
+            .item()
+            .and_then(|m| m.get("counter_val"))
+            .and_then(|v| v.as_n().ok())
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(0))
     }
 
     pub async fn get_json<T: DeserializeOwned>(

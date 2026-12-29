@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use axum::{
     extract::{Path, Query, State},
     http::HeaderMap,
@@ -5,13 +7,12 @@ use axum::{
     routing::{get, post, put},
     Json, Router,
 };
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
-use std::collections::HashMap;
 
 use crate::{
     auth::{extract_token, resolve_auth_user},
+    dao::models::SupportTicketRecord,
     error::ApiError,
     pagination::{ApiPageResponse, PageRequest, MAX_PAGE_SIZE},
     state::AppState,
@@ -64,26 +65,20 @@ fn decrypt_optional(state: &AppState, value: Option<String>) -> Result<Option<St
     }
 }
 
-fn map_ticket(state: &AppState, row: &sqlx::postgres::PgRow) -> Result<SupportTicketDto, ApiError> {
-    let raw_msg: Option<String> = row.get("message");
+fn into_dto(state: &AppState, r: SupportTicketRecord) -> Result<SupportTicketDto, ApiError> {
     Ok(SupportTicketDto {
-        id: row.get("id"),
-        user_id: row.get("user_id"),
-        username: row.get("username"),
-        subject: row.get("subject"),
-        message: decrypt_optional(state, raw_msg)?,
-        status: row.get("status"),
-        created_at: row.get("created_at"),
+        id: r.id,
+        user_id: r.user_id,
+        username: r.username,
+        subject: r.subject,
+        message: decrypt_optional(state, r.message)?,
+        status: r.status,
+        created_at: r.created_at,
     })
 }
 
 fn validate_ticket_input(req: &CreateTicketRequest) -> Result<(String, String), ApiError> {
-    if req
-        .website
-        .as_deref()
-        .map(|w| !w.trim().is_empty())
-        .unwrap_or(false)
-    {
+    if req.website.as_deref().is_some_and(|w| !w.trim().is_empty()) {
         return Err(ApiError::BadRequest("Invalid submission".to_string()));
     }
     let subject = req.subject.as_deref().unwrap_or("").trim();
@@ -107,48 +102,26 @@ async fn list_tickets(
         .status
         .as_deref()
         .map(str::trim)
-        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("All"))
-        .map(ToString::to_string);
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
+        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("All"));
     if let Some(page) = query.page {
         let page_req = PageRequest::validate(page, query.size.unwrap_or(25))?;
-        let total: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM support_tickets WHERE ($1::text IS NULL OR status = $1)",
-        )
-        .bind(&status_filter)
-        .fetch_one(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-        let rows = sqlx::query(
-            "SELECT id, user_id, username, subject, message, status, created_at \
-             FROM support_tickets WHERE ($1::text IS NULL OR status = $1) \
-             ORDER BY id ASC LIMIT $2 OFFSET $3",
-        )
-        .bind(&status_filter)
-        .bind(page_req.size)
-        .bind(page_req.offset())
-        .fetch_all(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
+        let (rows, total) = state
+            .dao
+            .list_support_tickets(status_filter, page_req.offset(), page_req.size)
+            .await?;
         let items: Vec<SupportTicketDto> = rows
-            .iter()
-            .map(|r| map_ticket(&state, r))
+            .into_iter()
+            .map(|r| into_dto(&state, r))
             .collect::<Result<_, _>>()?;
         return Ok(Json(ApiPageResponse::new(items, page_req, total)).into_response());
     }
-
-    let rows = sqlx::query(
-        "SELECT id, user_id, username, subject, message, status, created_at \
-         FROM support_tickets ORDER BY id ASC LIMIT $1",
-    )
-    .bind(MAX_PAGE_SIZE)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
+    let (rows, _) = state
+        .dao
+        .list_support_tickets(None, 0, MAX_PAGE_SIZE)
+        .await?;
     let items: Vec<SupportTicketDto> = rows
-        .iter()
-        .map(|r| map_ticket(&state, r))
+        .into_iter()
+        .map(|r| into_dto(&state, r))
         .collect::<Result<_, _>>()?;
     Ok(Json(items).into_response())
 }
@@ -159,45 +132,25 @@ async fn list_user_tickets(
     Query(query): Query<TicketListQuery>,
 ) -> Result<Response, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
     if let Some(page) = query.page {
         let page_req = PageRequest::validate(page, query.size.unwrap_or(20))?;
-        let total: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM support_tickets WHERE user_id = $1")
-                .bind(actor.id)
-                .fetch_one(&pool)
-                .await
-                .map_err(|_| ApiError::Internal)?;
-        let rows = sqlx::query(
-            "SELECT id, user_id, username, subject, message, status, created_at \
-             FROM support_tickets WHERE user_id = $1 ORDER BY id ASC LIMIT $2 OFFSET $3",
-        )
-        .bind(actor.id)
-        .bind(page_req.size)
-        .bind(page_req.offset())
-        .fetch_all(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
+        let (rows, total) = state
+            .dao
+            .list_support_tickets_for_user(actor.id, page_req.offset(), page_req.size)
+            .await?;
         let items: Vec<SupportTicketDto> = rows
-            .iter()
-            .map(|r| map_ticket(&state, r))
+            .into_iter()
+            .map(|r| into_dto(&state, r))
             .collect::<Result<_, _>>()?;
         return Ok(Json(ApiPageResponse::new(items, page_req, total)).into_response());
     }
-
-    let rows = sqlx::query(
-        "SELECT id, user_id, username, subject, message, status, created_at \
-         FROM support_tickets WHERE user_id = $1 ORDER BY id ASC LIMIT $2",
-    )
-    .bind(actor.id)
-    .bind(MAX_PAGE_SIZE)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
+    let (rows, _) = state
+        .dao
+        .list_support_tickets_for_user(actor.id, 0, MAX_PAGE_SIZE)
+        .await?;
     let items: Vec<SupportTicketDto> = rows
-        .iter()
-        .map(|r| map_ticket(&state, r))
+        .into_iter()
+        .map(|r| into_dto(&state, r))
         .collect::<Result<_, _>>()?;
     Ok(Json(items).into_response())
 }
@@ -208,22 +161,15 @@ async fn get_ticket_by_id(
     Path(id): Path<i64>,
 ) -> Result<Json<SupportTicketDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT id, user_id, username, subject, message, status, created_at \
-         FROM support_tickets WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("Support ticket not found".to_string()))?;
-
-    let ticket = map_ticket(&state, &row)?;
-    if ticket.user_id != Some(actor.id) {
+    let record = state
+        .dao
+        .get_support_ticket_by_id(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Support ticket not found".to_string()))?;
+    if record.user_id != Some(actor.id) {
         return Err(ApiError::Forbidden("insufficient permissions".to_string()));
     }
-    Ok(Json(ticket))
+    Ok(Json(into_dto(&state, record)?))
 }
 
 async fn create_ticket(
@@ -244,22 +190,19 @@ async fn create_ticket(
         .cipher
         .encrypt(&message)
         .map_err(|_| ApiError::Internal)?;
-
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "INSERT INTO support_tickets (user_id, username, subject, message, status) \
-         VALUES ($1, $2, $3, $4, 'Open') \
-         RETURNING id, user_id, username, subject, message, status, created_at",
-    )
-    .bind(user_id)
-    .bind(&username)
-    .bind(&subject)
-    .bind(&encrypted)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok(Json(map_ticket(&state, &row)?))
+    let saved = state
+        .dao
+        .create_support_ticket(SupportTicketRecord {
+            id: 0,
+            user_id,
+            username: Some(username),
+            subject: Some(subject),
+            message: Some(encrypted),
+            status: "Open".to_string(),
+            created_at: Utc::now().naive_utc(),
+        })
+        .await?;
+    Ok(Json(into_dto(&state, saved)?))
 }
 
 async fn update_ticket_status(
@@ -270,23 +213,16 @@ async fn update_ticket_status(
 ) -> Result<Json<SupportTicketDto>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let status = body.trim().trim_matches('"').trim().to_string();
+    let status = body.trim().trim_matches('"').trim();
     if status.is_empty() || status.len() > 32 {
         return Err(ApiError::BadRequest("Invalid status".to_string()));
     }
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "UPDATE support_tickets SET status = $2 WHERE id = $1 \
-         RETURNING id, user_id, username, subject, message, status, created_at",
-    )
-    .bind(id)
-    .bind(&status)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("Support ticket not found".to_string()))?;
-
-    Ok(Json(map_ticket(&state, &row)?))
+    let updated = state
+        .dao
+        .update_support_ticket_status(id, status)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Support ticket not found".to_string()))?;
+    Ok(Json(into_dto(&state, updated)?))
 }
 
 async fn add_ticket_message(
@@ -301,23 +237,15 @@ async fn add_ticket_message(
         return Err(ApiError::NotFound("Support ticket not found".to_string()));
     };
     let reply = map.get("message").map(String::as_str).unwrap_or("").trim();
-
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let existing = sqlx::query(
-        "SELECT id, user_id, username, subject, message, status, created_at \
-         FROM support_tickets WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("Support ticket not found".to_string()))?;
-
+    let existing = state
+        .dao
+        .get_support_ticket_by_id(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Support ticket not found".to_string()))?;
     if reply.is_empty() {
-        return Ok(Json(map_ticket(&state, &existing)?));
+        return Ok(Json(into_dto(&state, existing)?));
     }
-
-    let current_msg = decrypt_optional(&state, existing.get("message"))?.unwrap_or_default();
+    let current_msg = decrypt_optional(&state, existing.message)?.unwrap_or_default();
     let combined = if current_msg.is_empty() {
         reply.to_string()
     } else {
@@ -327,18 +255,12 @@ async fn add_ticket_message(
         .cipher
         .encrypt(&combined)
         .map_err(|_| ApiError::Internal)?;
-
-    let row = sqlx::query(
-        "UPDATE support_tickets SET message = $2 WHERE id = $1 \
-         RETURNING id, user_id, username, subject, message, status, created_at",
-    )
-    .bind(id)
-    .bind(&encrypted)
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-
-    Ok(Json(map_ticket(&state, &row)?))
+    let updated = state
+        .dao
+        .update_support_ticket_message(id, &encrypted)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("Support ticket not found".to_string()))?;
+    Ok(Json(into_dto(&state, updated)?))
 }
 
 #[cfg(test)]

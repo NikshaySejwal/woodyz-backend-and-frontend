@@ -4,11 +4,10 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 
-use crate::{auth::resolve_auth_user, error::ApiError, state::AppState};
+use crate::{auth::resolve_auth_user, dao::models::ReviewRecord, error::ApiError, state::AppState};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +19,20 @@ pub struct ReviewDto {
     pub rating: i32,
     pub comment: Option<String>,
     pub created_at: NaiveDateTime,
+}
+
+impl From<ReviewRecord> for ReviewDto {
+    fn from(r: ReviewRecord) -> Self {
+        Self {
+            id: r.id,
+            product_id: r.product_id,
+            user_id: r.user_id,
+            username: r.username,
+            rating: r.rating,
+            comment: r.comment,
+            created_at: r.created_at,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -49,18 +62,6 @@ pub fn router() -> Router<AppState> {
         .route("/api/reviews/user", get(get_by_user))
 }
 
-fn map_review(row: &sqlx::postgres::PgRow) -> ReviewDto {
-    ReviewDto {
-        id: row.get("id"),
-        product_id: row.get("product_id"),
-        user_id: row.get("user_id"),
-        username: row.get("username"),
-        rating: row.get("rating"),
-        comment: row.get("comment"),
-        created_at: row.get("created_at"),
-    }
-}
-
 fn compute_average_rating(reviews: &[ReviewDto]) -> f64 {
     if reviews.is_empty() {
         0.0
@@ -70,34 +71,25 @@ fn compute_average_rating(reviews: &[ReviewDto]) -> f64 {
     }
 }
 
-async fn fetch_reviews_for_product(
-    state: &AppState,
-    product_id: i64,
-) -> Result<Vec<ReviewDto>, ApiError> {
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, product_id, user_id, username, rating, comment, created_at \
-         FROM reviews WHERE product_id = $1 ORDER BY id ASC",
-    )
-    .bind(product_id)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(rows.iter().map(map_review).collect())
-}
-
 async fn get_by_product(
     State(state): State<AppState>,
     Path(product_id): Path<i64>,
 ) -> Result<Json<Vec<ReviewDto>>, ApiError> {
-    Ok(Json(fetch_reviews_for_product(&state, product_id).await?))
+    let rows = state.dao.list_reviews_by_product(product_id).await?;
+    Ok(Json(rows.into_iter().map(Into::into).collect()))
 }
 
 async fn get_product_summary(
     State(state): State<AppState>,
     Path(product_id): Path<i64>,
 ) -> Result<Json<ReviewSummaryDto>, ApiError> {
-    let reviews = fetch_reviews_for_product(&state, product_id).await?;
+    let reviews: Vec<ReviewDto> = state
+        .dao
+        .list_reviews_by_product(product_id)
+        .await?
+        .into_iter()
+        .map(Into::into)
+        .collect();
     let average_rating = compute_average_rating(&reviews);
     Ok(Json(ReviewSummaryDto {
         reviews,
@@ -110,16 +102,8 @@ async fn get_by_user(
     headers: HeaderMap,
 ) -> Result<Json<Vec<ReviewDto>>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let rows = sqlx::query(
-        "SELECT id, product_id, user_id, username, rating, comment, created_at \
-         FROM reviews WHERE user_id = $1 ORDER BY id ASC",
-    )
-    .bind(actor.id)
-    .fetch_all(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?;
-    Ok(Json(rows.iter().map(map_review).collect()))
+    let rows = state.dao.list_reviews_by_user(actor.id).await?;
+    Ok(Json(rows.into_iter().map(Into::into).collect()))
 }
 
 async fn create_review(
@@ -136,22 +120,19 @@ async fn create_review(
         .filter(|r| (1..=5).contains(r))
         .ok_or_else(|| ApiError::BadRequest("rating must be between 1 and 5".to_string()))?;
 
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "INSERT INTO reviews (product_id, user_id, username, rating, comment) \
-         VALUES ($1, $2, $3, $4, $5) \
-         RETURNING id, product_id, user_id, username, rating, comment, created_at",
-    )
-    .bind(product_id)
-    .bind(actor.id)
-    .bind(&actor.username)
-    .bind(rating)
-    .bind(req.comment.as_deref())
-    .fetch_one(&pool)
-    .await
-    .map_err(|_| ApiError::BadRequest("Unable to save review".to_string()))?;
-
-    Ok(Json(map_review(&row)))
+    let saved = state
+        .dao
+        .create_review(ReviewRecord {
+            id: 0,
+            product_id,
+            user_id: actor.id,
+            username: Some(actor.username),
+            rating,
+            comment: req.comment,
+            created_at: Utc::now().naive_utc(),
+        })
+        .await?;
+    Ok(Json(saved.into()))
 }
 
 #[cfg(test)]

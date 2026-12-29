@@ -13,30 +13,11 @@ async fn get_summary(
 ) -> Result<Json<Value>, ApiError> {
     let actor = resolve_auth_user(&state, &headers).await?;
     actor.require_admin()?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-
-    let total_orders: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM orders")
-        .fetch_one(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    let total_products: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM products")
-        .fetch_one(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    let total_reviews: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM reviews")
-        .fetch_one(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    let total_revenue: f64 =
-        sqlx::query_scalar("SELECT COALESCE(SUM(total_amount), 0.0)::double precision FROM orders")
-            .fetch_one(&pool)
-            .await
-            .map_err(|_| ApiError::Internal)?;
-
+    let summary = state.dao.get_analytics_summary().await?;
     Ok(Json(json!({
-        "totalOrders": total_orders,
-        "totalProducts": total_products,
-        "totalReviews": total_reviews,
-        "totalRevenue": total_revenue,
+        "totalOrders": summary.total_orders,
+        "totalProducts": summary.total_products,
+        "totalReviews": summary.total_reviews,
+        "totalRevenue": summary.total_revenue,
     })))
 }
