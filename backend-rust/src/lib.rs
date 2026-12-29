@@ -31,6 +31,11 @@ pub fn build_app_router(state: AppState) -> Router {
         .merge(routes::products::router())
         .merge(routes::reviews::router())
         .merge(routes::coupons::router())
+        .merge(routes::orders::router())
+        .merge(routes::payments::router())
+        .merge(routes::support::router())
+        .merge(routes::analytics::router())
+        .merge(routes::admin_search::router())
         .layer(middleware::from_fn_with_state(
             state.clone(),
             audit::admin_audit_middleware,
@@ -99,6 +104,7 @@ mod tests {
             rate_limit_enabled,
             s3_bucket: None,
             s3_key_prefix: "uploads".to_string(),
+            stripe_webhook_secret: None,
         };
         let pool = PgPoolOptions::new()
             .connect_lazy("postgres://unused:unused@127.0.0.1:5432/unused")
@@ -171,6 +177,11 @@ mod tests {
             "/api/products/admin",
             "/api/reviews/user",
             "/api/coupons",
+            "/api/orders",
+            "/api/support",
+            "/api/support/user",
+            "/api/analytics/summary",
+            "/api/admin/search?q=wood",
         ] {
             let resp = app
                 .clone()
@@ -186,6 +197,7 @@ mod tests {
         }
 
         let bad_upload = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/uploads/not-a-uuid.png")
@@ -195,6 +207,21 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(bad_upload.status(), StatusCode::NOT_FOUND);
+
+        let webhook_unconfigured = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/payments/webhook")
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            webhook_unconfigured.status(),
+            StatusCode::SERVICE_UNAVAILABLE
+        );
     }
 
     #[tokio::test]

@@ -1,7 +1,12 @@
+pub mod admin_search;
+pub mod analytics;
 pub mod auth;
 pub mod config;
 pub mod coupons;
+pub mod orders;
+pub mod payments;
 pub mod products;
 pub mod reviews;
 pub mod static_pages;
+pub mod support;
 pub mod users;
