@@ -27,6 +27,14 @@ pub fn build_app_router(state: AppState) -> Router {
         .merge(routes::auth::router())
         .merge(routes::users::router())
         .merge(routes::config::router())
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            audit::admin_audit_middleware,
+        ))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            rate_limit::rate_limit_middleware,
+        ))
         .with_state(state)
         .layer(middleware::from_fn_with_state(
             origin_verify,
@@ -72,7 +80,7 @@ mod tests {
     use sqlx::postgres::PgPoolOptions;
     use tower::ServiceExt;
 
-    fn test_state() -> AppState {
+    fn test_state(rate_limit_enabled: bool) -> AppState {
         let cfg = config::AppConfig {
             jwt_secret: "0123456789abcdef0123456789abcdef0123456789abcdef".to_string(),
             jwt_expiration_ms: 3_600_000,
@@ -84,6 +92,7 @@ mod tests {
             sendgrid_api_key: None,
             email_from: "noreply@woodyz.in".to_string(),
             audit_retention_days: 365,
+            rate_limit_enabled,
         };
         let pool = PgPoolOptions::new()
             .connect_lazy("postgres://unused:unused@127.0.0.1:5432/unused")
@@ -123,7 +132,7 @@ mod tests {
 
     #[tokio::test]
     async fn static_legal_pages_and_auth_guards() {
-        let app = build_app_router(test_state());
+        let app = build_app_router(test_state(false));
 
         let pp = app
             .clone()
@@ -162,5 +171,33 @@ mod tests {
                 .unwrap();
             assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "{protected}");
         }
+    }
+
+    #[tokio::test]
+    async fn rate_limiter_fails_closed_for_api_and_skips_health() {
+        let app = build_app_router(test_state(true));
+
+        let health_resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/actuator/health")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(health_resp.status(), StatusCode::OK);
+
+        let api_resp = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/config")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(api_resp.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 }

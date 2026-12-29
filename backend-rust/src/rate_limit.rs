@@ -1,9 +1,19 @@
+use axum::{
+    extract::{Request, State},
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    middleware::Next,
+    response::{IntoResponse, Response},
+    Json,
+};
 use chrono::{Duration, Utc};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
 
+use crate::auth::{extract_token, verify_jwt};
 use crate::db::{is_sqlx_occ_retryable, retry_occ, DEFAULT_OCC_MAX_ATTEMPTS};
 use crate::error::ApiError;
+use crate::state::AppState;
 
 const SHORT_WINDOW_SECS: i64 = 60;
 const LONG_WINDOW_SECS: i64 = 900;
@@ -193,9 +203,78 @@ pub async fn check_rate_limit(
     }
 }
 
+/// Extracts client IP from the first `X-Forwarded-For` hop (fallback `"unknown"`).
+pub fn client_ip(headers: &HeaderMap) -> String {
+    headers
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|raw| raw.split(',').next())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("unknown")
+        .to_string()
+}
+
+/// Resolves the rate-limit identity matching `RateLimitFilter.java`:
+/// raw IP for `per_ip` buckets, otherwise `user:<sub_username>` when a valid JWT is present,
+/// falling back to `ip:<client_ip>`.
+pub fn resolve_identity(rule: RateLimitRule, headers: &HeaderMap, jwt_secret: &str) -> String {
+    if rule.per_ip {
+        return client_ip(headers);
+    }
+    if let Some(token) = extract_token(headers) {
+        if let Ok(claims) = verify_jwt(&token, jwt_secret) {
+            return format!("user:{}", claims.sub);
+        }
+    }
+    format!("ip:{}", client_ip(headers))
+}
+
+/// Builds a `429 Too Many Requests` response with `Retry-After` matching `RateLimitFilter.java`.
+pub fn too_many_requests_response(window_seconds: i64) -> Response {
+    let mut resp = (
+        StatusCode::TOO_MANY_REQUESTS,
+        Json(json!({ "error": "Rate limit exceeded" })),
+    )
+        .into_response();
+    if let Ok(val) = HeaderValue::from_str(&window_seconds.to_string()) {
+        resp.headers_mut().insert(header::RETRY_AFTER, val);
+    }
+    resp
+}
+
+/// Fail-closed DSQL-backed rate-limiting middleware matching `RateLimitFilter.java`.
+pub async fn rate_limit_middleware(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    if !state.config.rate_limit_enabled {
+        return next.run(req).await;
+    }
+    let Some(rule) = limit_for(req.method().as_str(), req.uri().path(), req.uri().query()) else {
+        return next.run(req).await;
+    };
+    let identity = resolve_identity(rule, req.headers(), &state.config.jwt_secret);
+    let pool = match state.db.get().await {
+        Ok(pool) => pool,
+        Err(e) => {
+            tracing::error!(error = %e, "rate limiter database unavailable");
+            return ApiError::ServiceUnavailable.into_response();
+        }
+    };
+    match check_rate_limit(&pool, rule, &identity).await {
+        Ok(()) => next.run(req).await,
+        Err(ApiError::TooManyRequests(_)) => too_many_requests_response(rule.window_seconds),
+        Err(err) => err.into_response(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::auth::sign_jwt;
+    use axum::http::HeaderValue;
 
     #[test]
     fn matches_java_bucket_rules() {
@@ -250,5 +329,50 @@ mod tests {
         assert!(!key.contains("203.0.113.10"));
         assert_eq!(key, hashed_bucket_key("auth", "203.0.113.10"));
         assert_ne!(key, hashed_bucket_key("auth", "203.0.113.11"));
+    }
+
+    #[test]
+    fn resolves_ip_and_jwt_identity() {
+        let secret = "0123456789abcdef0123456789abcdef0123456789abcdef";
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "x-forwarded-for",
+            HeaderValue::from_static("198.51.100.7, 10.0.0.1"),
+        );
+
+        let auth_rule = limit_for("POST", "/api/auth/login", None).unwrap();
+        assert_eq!(
+            resolve_identity(auth_rule, &headers, secret),
+            "198.51.100.7"
+        );
+
+        let api_rule = limit_for("GET", "/api/products", None).unwrap();
+        assert_eq!(
+            resolve_identity(api_rule, &headers, secret),
+            "ip:198.51.100.7"
+        );
+
+        let token = sign_jwt("alice", secret, 3_600_000).unwrap();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_str(&format!("Bearer {token}")).unwrap(),
+        );
+        assert_eq!(resolve_identity(api_rule, &headers, secret), "user:alice");
+        assert_eq!(
+            resolve_identity(auth_rule, &headers, secret),
+            "198.51.100.7"
+        );
+    }
+
+    #[test]
+    fn builds_429_with_retry_after_header() {
+        let resp = too_many_requests_response(900);
+        assert_eq!(resp.status(), StatusCode::TOO_MANY_REQUESTS);
+        assert_eq!(
+            resp.headers()
+                .get(header::RETRY_AFTER)
+                .and_then(|v| v.to_str().ok()),
+            Some("900")
+        );
     }
 }

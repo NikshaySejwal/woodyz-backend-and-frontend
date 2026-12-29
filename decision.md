@@ -25,6 +25,7 @@ Concise, living record of active decisions. Superseded earlier Oracle-only notes
 - **Guidance level (`AGENTS.md`):** **`MEDIUM`** (ask up to 2 clarifying questions per task when something is ambiguous or risky).
 - **Domain & DNS (GoDaddy):** `woodyz.in` (default GoDaddy nameservers). Use **manual DNS records** (`--dns-type manual` on Amplify Gen 3) — **never** delegate nameservers. Preserve all 15 existing Microsoft 365 email records (`MX`, `TXT` verification, `SPF`, `_dmarc` `p=quarantine`, `autodiscover`, `email`, `lyncdiscover`, `msoid`, `sip`, `_domainconnect`, both `SRV`).
 - **Launch integrations & data:**
+  - **Fresh database (no migration):** Start with a fresh empty Aurora DSQL cluster at launch — legacy H2/Postgres data contained dummy data only and will **not** be migrated.
   - **Admin account:** Provision initial admin via CLI/bootstrap endpoint/script (no hardcoded passwords in repo).
   - **Demo products:** Opt-in seed script (`seed.sql`) for initial testing; keep production clean or intentionally seeded.
   - **Transactional email:** **SendGrid** enabled at launch (add SendGrid DKIM CNAMEs in GoDaddy because `_dmarc` is `p=quarantine`).

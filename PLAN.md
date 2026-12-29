@@ -142,11 +142,11 @@ Every single item below maps 1:1 to `backend/src/main/java/com/example/woodyzbac
 - **Exit gate:** `rustc`, `cargo`, `cargo lambda` working; `npm run build` passes; core Java security contracts captured. (**DONE**)
 
 ### Phase 1 — Rust Scaffold, DSQL Schema & Core Auth/Security
-- [ ] Initialize `backend-rust/` (`Cargo.toml`, config/SSM loader, `sqlx` Postgres pool + DSQL IAM token refresh + OCC `40001` retry helper, uniform error type, CORS, security headers, `X-Origin-Verify` middleware, tracing).
-- [ ] Write DSQL-compatible SQL migrations for all **23 entity tables** + `rate_limits` + `document_sequences` (zero RLS, zero triggers, zero `SERIAL`, zero PG extensions).
-- [ ] Test migrations cleanly against local Postgres 17 in Docker (and verify DSQL syntax compatibility against AWS docs).
-- [ ] Implement JWT auth, bcrypt password hashing (verify compatibility), role/ownership extractors, AES-256-GCM encryption helper, DSQL rate limiter, audit logging helper, SendGrid client, S3 presigned storage service, and bootstrap CLI subcommand for initial admin + optional opt-in demo seed.
-- [ ] Port `AuthController`, `UserProfileController`, `UserController`, `ConfigController`, `StaticPageController` (health + policy routes).
+- [x] Initialize `backend-rust/` (`Cargo.toml`, config loader, `sqlx` Postgres pool + DSQL IAM token refresh + OCC `40001` retry helper, uniform error type, CORS, security headers, `X-Origin-Verify` middleware, tracing).
+- [x] Write DSQL-compatible SQL migrations for all **23 entity tables** + `manufacturing_catalog_materials` + `rate_limits` + `document_sequences` (zero RLS, zero triggers, zero `SERIAL`, zero PG extensions; `CREATE INDEX ASYNC` split into `0002_indexes_dsql.sql`).
+- [ ] Apply & test migrations against live Aurora DSQL (Phase 4) — no legacy data migration; launch uses a fresh empty DB (old data was dummy data only).
+- [ ] Implement remaining core helpers: S3 presigned storage service (`storage.rs`) and bootstrap CLI subcommand for initial admin + optional opt-in demo seed. (Done: JWT HS512, bcrypt, role/ownership extractors, AES-256-GCM cipher, DSQL rate-limit middleware, admin audit middleware, SendGrid client.)
+- [x] Port `AuthController`, `UserProfileController`, `UserController`, `ConfigController`, `StaticPageController` (health + policy routes).
 - **Exit gate:** `cargo test` covers JWT, RBAC denials, encryption roundtrip, rate limiter, OCC retry, password hashing, and auth flows; `cargo clippy -- -D warnings` clean.
 
 ### Phase 2 — Storefront & Public/Admin Core Routes
@@ -165,7 +165,7 @@ Every single item below maps 1:1 to `backend/src/main/java/com/example/woodyzbac
 ### Phase 4 — AWS Provisioning & Preview Verification (`ap-south-1`)
 *(Requires explicit user go-ahead before creating IAM, DSQL, S3, SSM, Lambda, Scheduler, CloudFront/ACM, or Amplify resources.)*
 - [ ] Create `ap-south-1` Aurora DSQL cluster, S3 bucket (private + strict CORS/presigned PUT or public read prefix for product images only), SSM `SecureString` parameters, least-privilege Lambda IAM role (`dsql:DbConnectAdmin` / scoped DB role, S3 bucket prefix, SSM read, CloudWatch Logs), Rust Lambda (`arm64`, `provided.al2023`, Function URL), and EventBridge Scheduler rule (`0 0 2 * * *`).
-- [ ] Apply `backend-rust/migrations/` to Aurora DSQL cluster and run real DSQL smoke tests (verifying `FOREIGN KEY`, `CHECK`, identity/sequence, OCC `40001` retry, and IAM token refresh!).
+- [ ] Apply `backend-rust/migrations/` to fresh empty Aurora DSQL cluster (no legacy data migration — old data was dummy data only) and run real DSQL smoke tests (verifying `FOREIGN KEY`, `CHECK`, identity/sequence, OCC `40001` retry, and IAM token refresh!).
 - [ ] Bootstrap initial admin account (no hardcoded password in repo) and optionally seed sample products.
 - [ ] Provision CloudFront (`api.woodyz.in`, ACM cert in `us-east-1`, `X-Origin-Verify` header) pointing to Lambda Function URL.
 - [ ] Update `woodyz-frontend/next.config.mjs` CSP (`img-src` for S3 origin, `connect-src` for `https://api.woodyz.in`), add `amplify.jsonc` (frontend only), run `npm run build` locally.

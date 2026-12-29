@@ -14,6 +14,7 @@ pub struct AppConfig {
     pub sendgrid_api_key: Option<String>,
     pub email_from: String,
     pub audit_retention_days: i64,
+    pub rate_limit_enabled: bool,
 }
 
 #[derive(Debug, Error)]
@@ -65,6 +66,7 @@ impl AppConfig {
             sendgrid_api_key: non_empty("SENDGRID_API_KEY"),
             email_from: non_empty("EMAIL_FROM").unwrap_or_else(|| "noreply@woodyz.in".to_string()),
             audit_retention_days,
+            rate_limit_enabled: parse_bool("APP_RATE_LIMIT_ENABLED", true),
         })
     }
 }
