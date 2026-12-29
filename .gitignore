@@ -51,3 +51,16 @@ woodyz-frontend/*.tsbuildinfo
 node_modules/
 /.venv/
 .archify/
+**/.secrets/
+
+# Terraform local state and cache
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/crash.log
+**/override.tf
+**/override.tf.json
+
+# Amplify Gen 3 build output
+**/.amplify/
