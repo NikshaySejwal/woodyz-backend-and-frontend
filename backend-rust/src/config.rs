@@ -17,6 +17,7 @@ pub struct AppConfig {
     pub rate_limit_enabled: bool,
     pub s3_bucket: Option<String>,
     pub s3_key_prefix: String,
+    pub stripe_webhook_secret: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -71,6 +72,7 @@ impl AppConfig {
             rate_limit_enabled: parse_bool("APP_RATE_LIMIT_ENABLED", true),
             s3_bucket: non_empty("S3_BUCKET"),
             s3_key_prefix: non_empty("S3_KEY_PREFIX").unwrap_or_else(|| "uploads".to_string()),
+            stripe_webhook_secret: non_empty("STRIPE_WEBHOOK_SECRET"),
         })
     }
 }
