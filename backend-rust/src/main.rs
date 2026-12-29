@@ -1,7 +1,13 @@
 use lambda_http::{lambda_runtime, request::LambdaRequest, service_fn, Adapter, LambdaEvent};
 use serde_json::{json, Value};
 use tower::ServiceExt;
-use woodyz_backend_rust::{build_app_router, config::AppConfig, db::DbPool, jobs, state::AppState};
+use woodyz_backend_rust::{
+    build_app_router,
+    config::AppConfig,
+    dao::{Dao, DbBackend},
+    jobs,
+    state::AppState,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -15,13 +21,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) == Some("--migrate") {
-        let db = DbPool::from_env().await?;
+        let dao = Dao::from_env().await?;
+        let Some(db) = dao.postgres_pool() else {
+            tracing::info!("DB_BACKEND=dynamodb does not require SQL migrations");
+            return Ok(());
+        };
         let pool = db.get().await?;
         let report = jobs::run_migrations(&pool).await?;
         tracing::info!(
             executed = report.executed,
             skipped_existing = report.skipped_existing,
-            "DSQL migrations finished"
+            "SQL migrations finished"
         );
         return Ok(());
     }
@@ -32,9 +42,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             .ok()
             .and_then(|v| v.parse::<i64>().ok())
             .unwrap_or(365);
-        let db = DbPool::from_env().await?;
-        let pool = db.get().await?;
-        let report = jobs::run_daily_cleanup(&pool, retention_days).await?;
+        let dao = Dao::from_env().await?;
+        let report = jobs::run_daily_cleanup(&dao, retention_days).await?;
         tracing::info!(
             deleted_audit_events = report.deleted_audit_events,
             deleted_rate_limits = report.deleted_rate_limits,
@@ -44,27 +53,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         return Ok(());
     }
     if args.get(1).map(String::as_str) == Some("--bootstrap-admin") {
-        let db = DbPool::from_env().await?;
-        let pool = db.get().await?;
-        let username = jobs::bootstrap_admin_from_env(&pool).await?;
+        let dao = Dao::from_env().await?;
+        let username = jobs::bootstrap_admin_from_env(&dao).await?;
         tracing::info!(%username, "bootstrapped initial admin user");
         return Ok(());
     }
 
     let cfg = AppConfig::from_env()?;
     let retention_days = cfg.audit_retention_days;
-    let db = DbPool::from_env().await?;
-    let state = AppState::new(cfg, db.clone())?;
+    let dao = Dao::from_env().await?;
+    tracing::info!(backend = %dao.backend().as_str(), "initialized DAO");
+    if dao.backend() == DbBackend::DynamoDb {
+        tracing::info!(
+            "DynamoDB TTL handles rate_limits, reset tokens, and audit retention automatically"
+        );
+    }
+    let state = AppState::new(cfg, dao.clone())?;
     let app = build_app_router(state);
 
     if std::env::var("AWS_LAMBDA_RUNTIME_API").is_ok() {
         lambda_runtime::run(service_fn(move |event: LambdaEvent<Value>| {
             let app = app.clone();
-            let db = db.clone();
+            let dao = dao.clone();
             async move {
                 if event.payload.get("job").and_then(Value::as_str) == Some("cleanup") {
-                    let pool = db.get().await?;
-                    let report = jobs::run_daily_cleanup(&pool, retention_days).await?;
+                    let report = jobs::run_daily_cleanup(&dao, retention_days).await?;
                     return Ok::<Value, lambda_runtime::Error>(json!({
                         "job": "cleanup",
                         "deletedAuditEvents": report.deleted_audit_events,

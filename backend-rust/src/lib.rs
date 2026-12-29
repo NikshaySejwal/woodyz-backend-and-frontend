@@ -2,6 +2,7 @@ pub mod audit;
 pub mod auth;
 pub mod config;
 pub mod crypto;
+pub mod dao;
 pub mod db;
 pub mod email;
 pub mod error;
@@ -94,7 +95,6 @@ mod tests {
         http::{header, Request, StatusCode},
     };
     use http_body_util::BodyExt;
-    use sqlx::postgres::PgPoolOptions;
     use tower::ServiceExt;
 
     fn test_state(rate_limit_enabled: bool) -> AppState {
@@ -116,11 +116,10 @@ mod tests {
             company_gst_state_code: None,
             company_gstin: None,
             company_billing_address: None,
+            db_backend: "dynamodb".to_string(),
+            dynamodb_table: None,
         };
-        let pool = PgPoolOptions::new()
-            .connect_lazy("postgres://unused:unused@127.0.0.1:5432/unused")
-            .unwrap();
-        AppState::new(cfg, db::DbPool::from_static(pool)).unwrap()
+        AppState::new(cfg, dao::Dao::dynamo_disabled()).unwrap()
     }
 
     #[tokio::test]

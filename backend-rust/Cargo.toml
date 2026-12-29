@@ -8,6 +8,7 @@ publish = false
 aes-gcm = "0.10"
 aws-config = { version = "1", features = ["behavior-version-latest"] }
 aws-sdk-dsql = "1"
+aws-sdk-dynamodb = "1"
 aws-sdk-s3 = "1"
 axum = { version = "0.8", features = ["multipart"] }
 base64 = "0.22"

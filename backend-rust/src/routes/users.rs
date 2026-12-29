@@ -5,10 +5,10 @@ use axum::{
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::Row;
 
 use crate::{
     auth::{hash_password, resolve_auth_user, Role},
+    dao::models::UserRecord,
     error::ApiError,
     state::AppState,
 };
@@ -36,6 +36,20 @@ pub struct UserProfileDto {
     pub blacklisted: bool,
 }
 
+impl From<UserRecord> for UserProfileDto {
+    fn from(u: UserRecord) -> Self {
+        Self {
+            id: u.id,
+            username: u.username,
+            email: u.email,
+            role: u.role,
+            address: u.address,
+            phone: u.phone,
+            blacklisted: u.blacklisted,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct UpdateProfileRequest {
     pub address: Option<String>,
@@ -57,33 +71,17 @@ pub struct CreateUserRequest {
     pub phone: Option<String>,
 }
 
-fn row_to_dto(row: &sqlx::postgres::PgRow) -> UserProfileDto {
-    UserProfileDto {
-        id: row.get("id"),
-        username: row.get("username"),
-        email: row.get("email"),
-        role: row.get("role"),
-        address: row.get("address"),
-        phone: row.get("phone"),
-        blacklisted: row.get("blacklisted"),
-    }
-}
-
 async fn get_profile(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<UserProfileDto>, ApiError> {
     let auth = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT id, username, email, role, address, phone, blacklisted FROM users WHERE id = $1",
-    )
-    .bind(auth.id)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::Unauthorized("User not found".to_string()))?;
-    Ok(Json(row_to_dto(&row)))
+    let user = state
+        .dao
+        .find_user_by_id(auth.id)
+        .await?
+        .ok_or_else(|| ApiError::Unauthorized("User not found".to_string()))?;
+    Ok(Json(user.into()))
 }
 
 async fn update_profile(
@@ -92,19 +90,12 @@ async fn update_profile(
     Json(req): Json<UpdateProfileRequest>,
 ) -> Result<Json<UserProfileDto>, ApiError> {
     let auth = resolve_auth_user(&state, &headers).await?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "UPDATE users SET address = $1, phone = $2 WHERE id = $3 \
-         RETURNING id, username, email, role, address, phone, blacklisted",
-    )
-    .bind(req.address)
-    .bind(req.phone)
-    .bind(auth.id)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("User not found".to_string()))?;
-    Ok(Json(row_to_dto(&row)))
+    let user = state
+        .dao
+        .update_user_profile(auth.id, req.address, req.phone)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("User not found".to_string()))?;
+    Ok(Json(user.into()))
 }
 
 async fn get_user_by_username(
@@ -116,16 +107,12 @@ async fn get_user_by_username(
     if auth.username != username && !auth.role.is_admin() {
         return Err(ApiError::Forbidden("insufficient permissions".to_string()));
     }
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "SELECT id, username, email, role, address, phone, blacklisted FROM users WHERE username = $1",
-    )
-    .bind(&username)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|_| ApiError::Internal)?
-    .ok_or_else(|| ApiError::NotFound("User not found".to_string()))?;
-    Ok(Json(row_to_dto(&row)))
+    let user = state
+        .dao
+        .find_user_by_username(&username)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("User not found".to_string()))?;
+    Ok(Json(user.into()))
 }
 
 async fn blacklist_user_delete(
@@ -157,14 +144,11 @@ async fn set_blacklist(
     username: &str,
     blacklisted: bool,
 ) -> Result<StatusCode, ApiError> {
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let result = sqlx::query("UPDATE users SET blacklisted = $1 WHERE username = $2")
-        .bind(blacklisted)
-        .bind(username)
-        .execute(&pool)
-        .await
-        .map_err(|_| ApiError::Internal)?;
-    if result.rows_affected() == 0 {
+    let updated = state
+        .dao
+        .set_user_blacklisted(username, blacklisted)
+        .await?;
+    if !updated {
         return Err(ApiError::NotFound("User not found".to_string()));
     }
     Ok(StatusCode::NO_CONTENT)
@@ -190,23 +174,19 @@ async fn create_user(
         return Err(ApiError::BadRequest("Invalid email address".to_string()));
     }
     let hashed = hash_password(&req.password).map_err(|_| ApiError::Internal)?;
-    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
-    let row = sqlx::query(
-        "INSERT INTO users (username, email, password, role, address, phone, email_verified, blacklisted) \
-         VALUES ($1, $2, $3, $4, $5, $6, FALSE, FALSE) \
-         RETURNING id, username, email, role, address, phone, blacklisted",
-    )
-    .bind(req.username.trim())
-    .bind(&email)
-    .bind(hashed)
-    .bind(role.as_str())
-    .bind(req.address)
-    .bind(req.phone)
-    .fetch_one(&pool)
-    .await
-    .map_err(|e| {
-        tracing::error!(error = %e, "admin create_user failed");
-        ApiError::BadRequest("Could not create user".to_string())
-    })?;
-    Ok(Json(row_to_dto(&row)))
+    let created = state
+        .dao
+        .create_user(UserRecord {
+            id: 0,
+            username: req.username.trim().to_string(),
+            email,
+            password: hashed,
+            role: role.as_str().to_string(),
+            address: req.address,
+            phone: req.phone,
+            email_verified: false,
+            blacklisted: false,
+        })
+        .await?;
+    Ok(Json(created.into()))
 }
