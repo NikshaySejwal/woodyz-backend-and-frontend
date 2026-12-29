@@ -1,9 +1,9 @@
-output "dsql_cluster_endpoint" {
-  value = "${aws_dsql_cluster.main.identifier}.dsql.${var.aws_region}.on.aws"
+output "dynamodb_table_name" {
+  value = aws_dynamodb_table.main.name
 }
 
-output "dsql_cluster_arn" {
-  value = aws_dsql_cluster.main.arn
+output "dynamodb_table_arn" {
+  value = aws_dynamodb_table.main.arn
 }
 
 output "uploads_bucket_name" {

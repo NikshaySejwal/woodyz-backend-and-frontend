@@ -6,7 +6,6 @@ locals {
   schedule_name      = "${local.name_prefix}-daily-cleanup"
   ssm_prefix         = "/${var.project_name}/${var.environment}"
   uploads_bucket_arn = aws_s3_bucket.uploads.arn
-  dsql_endpoint      = "${aws_dsql_cluster.main.identifier}.dsql.${var.aws_region}.on.aws"
   function_url_host  = replace(replace(aws_lambda_function_url.api.function_url, "https://", ""), "/", "")
 }
 
@@ -58,13 +57,57 @@ resource "aws_ssm_parameter" "bootstrap_admin_password" {
   value = random_password.bootstrap_admin_password.result
 }
 
-# --- Amazon Aurora DSQL (single-Region, serverless, Always Free tier) ---
+# --- Amazon DynamoDB (single-Region, single-table, Always Free 25 RCU/25 WCU + 25 GB) ---
 
-resource "aws_dsql_cluster" "main" {
+resource "aws_dynamodb_table" "main" {
+  name                        = "${local.name_prefix}-data"
+  billing_mode                = "PROVISIONED"
+  read_capacity               = 20
+  write_capacity              = 20
+  hash_key                    = "PK"
+  range_key                   = "SK"
   deletion_protection_enabled = var.deletion_protection_enabled
 
+  attribute {
+    name = "PK"
+    type = "S"
+  }
+
+  attribute {
+    name = "SK"
+    type = "S"
+  }
+
+  attribute {
+    name = "GSI1PK"
+    type = "S"
+  }
+
+  attribute {
+    name = "GSI1SK"
+    type = "S"
+  }
+
+  global_secondary_index {
+    name            = "GSI1"
+    hash_key        = "GSI1PK"
+    range_key       = "GSI1SK"
+    projection_type = "ALL"
+    read_capacity   = 5
+    write_capacity  = 5
+  }
+
+  ttl {
+    attribute_name = "ttl_epoch"
+    enabled        = true
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
+
   tags = {
-    Name = "${local.name_prefix}-db"
+    Name = "${local.name_prefix}-data"
   }
 }
 
@@ -157,10 +200,22 @@ data "aws_iam_policy_document" "lambda_permissions" {
   }
 
   statement {
-    sid       = "ConnectAuroraDsql"
-    effect    = "Allow"
-    actions   = ["dsql:DbConnectAdmin"]
-    resources = [aws_dsql_cluster.main.arn]
+    sid    = "AccessDynamoDbTable"
+    effect = "Allow"
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem",
+      "dynamodb:BatchGetItem",
+      "dynamodb:Query",
+      "dynamodb:DescribeTable",
+      "dynamodb:ConditionCheckItem",
+    ]
+    resources = [
+      aws_dynamodb_table.main.arn,
+      "${aws_dynamodb_table.main.arn}/index/*",
+    ]
   }
 
   statement {
@@ -195,8 +250,8 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      DSQL_CLUSTER_ENDPOINT         = local.dsql_endpoint
-      DSQL_DB_USER                  = "admin"
+      DB_BACKEND                    = "dynamodb"
+      DYNAMODB_TABLE                = aws_dynamodb_table.main.name
       S3_BUCKET                     = aws_s3_bucket.uploads.bucket
       S3_KEY_PREFIX                 = "uploads"
       APP_JWT_SECRET                = random_password.jwt_secret.result

@@ -14,7 +14,8 @@ flowchart LR
   User -->|"API + uploads (api.woodyz.in)"| CF["CloudFront (Always Free, ACM TLS, us-east-1)"]
   AmplifyWeb -->|"SSR (api.woodyz.in)"| CF
   CF -->|"Origin-verify header"| RustLambda["Rust Lambda (Axum + cargo-lambda, arm64, provided.al2023)"]
-  RustLambda -->|"IAM SigV4 token + TLS (no VPC)"| DSQL["Aurora DSQL (ap-south-1, Always Free 100k DPU + 1 GB)"]
+  RustLambda -->|"IAM SigV4 (no VPC, DB_BACKEND=dynamodb)"| DDB["DynamoDB Always Free (ap-south-1, 20/20 + GSI1 5/5 + TTL)"]
+  RustLambda -.->|"Optional DB_BACKEND=postgres switch"| PG["Postgres / Aurora DSQL / Neon"]
   RustLambda --> S3["Amazon S3 (ap-south-1 product images)"]
   RustLambda --> SSM["SSM Parameter Store (SecureString secrets)"]
   RustLambda --> SendGrid["SendGrid (transactional email)"]
@@ -28,9 +29,9 @@ flowchart LR
 | Frontend | **AWS Amplify Gen 3** (`woodyz-frontend/`, Next.js `16.4.6`) | **Free** Basic plan | Managed HTTPS, WAF, GoDaddy `--dns-type manual`. No Amplify backend needed. |
 | Backend API | **AWS Lambda (`arm64`, `provided.al2023`)**, **100% Rust** (`axum` + `lambda_http`) | **Always Free**: 1M req/mo + 400k GB-s/mo | Static binary, ~15–40 ms cold start, zero idle cost. |
 | Front door | **CloudFront** (`api.woodyz.in`) → Lambda Function URL | **Always Free**: 1 TB egress + 10M req/mo | Free ACM cert in `us-east-1`; Rust checks `X-Origin-Verify` secret header so Function URL isn't bypassed directly. |
-| Database | **Aurora DSQL** (`ap-south-1`) | **Always Free**: 100k DPUs/mo + 1 GB storage | Instant scale-to-zero, `$0` idle, no VPC, PG wire-compatible, IAM auth. |
+| Database | **Amazon DynamoDB** (`ap-south-1`, single-table `woodyz-<env>-data`) | **Always Free**: `25 GB` + `25 RCU / 25 WCU` (`PROVISIONED`: `20/20` base + `5/5` `GSI1`) | `$0.00/mo` lifetime, no VPC, TTL `ttl_epoch`. Behind runtime `Dao` enum (`DB_BACKEND=dynamodb\|postgres`) so Postgres/DSQL/Neon can be swapped back with zero rebuild. |
 | File uploads | **Amazon S3** (`ap-south-1`) | Free Plan credits; pennies/mo at low volume | Presigned PUT/GET URLs via Rust `aws-sdk-s3`; ≤ 5 MB, strict MIME allowlist. |
-| Rate limiting | `rate_limits` table in Aurora DSQL | Included in DSQL | Replaces Redis (`$0`). Daily cleanup via EventBridge Scheduler. Revisit DynamoDB if DPU spikes. |
+| Rate limiting | `RATE#<hash>#<bucket>` TTL items in DynamoDB (or `rate_limits` table on Postgres) | Included in Always Free | Replaces Redis (`$0`). Zero-cost TTL expiry on DynamoDB; daily EventBridge cleanup for Postgres. |
 | Secrets | **SSM Parameter Store** (`SecureString`, Standard) | **Always Free** | Cached in warm Lambda memory (`APP_JWT_SECRET`, `SUPPORT_ENCRYPTION_KEY`, `SENDGRID_API_KEY`, GST config, future Stripe keys). |
 | Scheduled job | **EventBridge Scheduler** (`ap-south-1`) | Always Free allowance covers 1 daily run | Replaces `AdminAuditService.java:49` (`0 0 2 * * *`). |
 | Email | **SendGrid** | Existing free/plan | Add DKIM CNAMEs in GoDaddy (`_dmarc` is `p=quarantine`). |
@@ -163,14 +164,14 @@ Every single item below maps 1:1 to `backend/src/main/java/com/example/woodyzbac
 - **Exit gate:** Full parity tests pass across all 24 controllers (GST CGST/SGST/IGST math, immutable issued invoices, ledger-only stock, PO partial/full receipt, staff RBAC matrix across all 8 roles); `cargo lambda build --release --arm64` succeeds cleanly.
 
 ### Phase 4 — GitHub Actions CI/CD, Terraform IaC & Preview Verification (`ap-south-1`)
-*(Deploy via **GitHub Actions only** — no local `terraform apply` or `aws amplifygen3 deploy`. Blocked on database decision after AWS DSQL `CreateCluster` `ValidationException` Request ID `9684a0ac-1b52-45b2-9909-630d1ccce9cd`; 15 partial preview resources destroyed 2026-12-30.)*
-- [ ] Unblock lifetime-free DB choice: AWS Support ticket for Aurora DSQL (`100k DPUs/mo + 1 GB` Always Free), DynamoDB Always Free rewrite (`25 GB + 25 RCU/WCU`), or external Always Free Postgres (Neon/Supabase).
+*(Deploy via **GitHub Actions only** — no local `terraform apply` or `aws amplifygen3 deploy`. Switched from Aurora DSQL after AWS `CreateCluster` `ValidationException` Request ID `9684a0ac-1b52-45b2-9909-630d1ccce9cd`; 15 partial preview resources destroyed 2026-12-30.)*
+- [x] Implement pluggable `Dao` layer (`DB_BACKEND=dynamodb|postgres`, default `dynamodb`) across all 24 routes + jobs (PRs #11–#13); remove `AppState.db`.
+- [x] Switch Terraform (`infra/`), Amplify Gen 3 config (`woodyz-frontend/amplify.jsonc`), and GitHub Actions CI/CD (`.github/workflows/rust-aws-ci.yml`, `.github/workflows/aws-deploy.yml`) to DynamoDB Always Free (`20/20` base + `5/5` `GSI1` + `ttl_epoch`) (PR #14).
+- [x] Validate IAM policies via `aws accessanalyzer validate-policy` (`0` findings) and verify `terraform validate`.
 - [ ] Configure GitHub OIDC IAM role (`AWS_DEPLOY_ROLE_ARN` secret) and remote Terraform state S3 bucket (`TF_STATE_BUCKET` var) for `.github/workflows/aws-deploy.yml`.
-- [x] Write Terraform stack (`infra/`), Amplify Gen 3 config (`woodyz-frontend/amplify.jsonc`), and GitHub Actions CI/CD (`.github/workflows/rust-aws-ci.yml`, `.github/workflows/aws-deploy.yml`).
-- [x] Validate all 4 IAM policies via `aws accessanalyzer validate-policy` (`0` findings) and verify `terraform validate`.
-- [ ] Run `.github/workflows/aws-deploy.yml` (`environment: preview`) to provision backend, apply `0001_initial_schema.sql` / `0002_indexes_dsql.sql` (`--migrate`), bootstrap initial admin, and deploy Amplify Gen 3 `preview`.
-- [ ] Browser-verify `preview` end-to-end (signed out, `USER`, `ADMIN`, staff): SSR homepage/catalog/sitemap, auth, product CRUD + S3 image upload, reviews, coupons, orders, support tickets + SendGrid email, manufacturing quotes/catalog/content/estimates/jobs, inventory, parties, POs, GST invoices/payments/expenses, admin search, analytics, console/CSP clean.
-- **Exit gate:** Zero 5xx/CSP/console errors on preview; live DSQL + S3 + SendGrid + EventBridge verified.
+- [ ] Run `.github/workflows/aws-deploy.yml` (`environment: preview`, `db_backend: dynamodb`) to provision backend, bootstrap initial admin, and deploy Amplify Gen 3 `preview`.
+- [ ] Browser-verify `preview` end-to-end (signed out, `USER`, `ADMIN`, staff): SSR homepage/catalog/sitemap, auth, product CRUD + S3 image upload, reviews, coupons, orders, support tickets, manufacturing quotes/catalog/content/estimates/jobs, inventory, parties, POs, GST invoices/payments/expenses (returns `503` until GST env set), admin search, analytics, console/CSP clean.
+- **Exit gate:** Zero 5xx/CSP/console errors on preview; live DynamoDB + S3 + Amplify verified.
 
 ### Phase 5 — Production Launch & GoDaddy DNS (`woodyz.in`)
 *(Requires explicit user go-ahead before `deploy -e production` and before modifying GoDaddy DNS.)*

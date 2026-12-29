@@ -39,7 +39,7 @@ variable "cors_allow_http_localhost" {
 }
 
 variable "deletion_protection_enabled" {
-  description = "Protect Aurora DSQL cluster from accidental deletion (enable for production)."
+  description = "Protect DynamoDB table from accidental deletion (enable for production)."
   type        = bool
   default     = false
 }
