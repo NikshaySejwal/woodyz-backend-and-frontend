@@ -1,15 +1,26 @@
-use crate::{config::AppConfig, crypto::FieldCipher, db::DbPool};
+use crate::{config::AppConfig, crypto::FieldCipher, db::DbPool, email::EmailClient};
 
 #[derive(Clone)]
 pub struct AppState {
     pub config: AppConfig,
     pub cipher: FieldCipher,
     pub db: DbPool,
+    pub email: EmailClient,
 }
 
 impl AppState {
     pub fn new(config: AppConfig, db: DbPool) -> Result<Self, crate::crypto::CryptoError> {
         let cipher = FieldCipher::new(&config.support_encryption_key)?;
-        Ok(Self { config, cipher, db })
+        let email = EmailClient::new(
+            config.sendgrid_api_key.clone(),
+            config.email_from.clone(),
+            config.frontend_origin.clone(),
+        );
+        Ok(Self {
+            config,
+            cipher,
+            db,
+            email,
+        })
     }
 }

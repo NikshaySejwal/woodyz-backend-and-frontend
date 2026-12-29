@@ -2,9 +2,10 @@ use axum::http::{header, HeaderMap};
 use chrono::Utc;
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
+use sqlx::Row;
 use thiserror::Error;
 
-use crate::error::ApiError;
+use crate::{error::ApiError, state::AppState};
 
 pub const AUTH_COOKIE_NAME: &str = "woodyz_auth";
 const DEFAULT_BCRYPT_COST: u32 = 10;
@@ -168,6 +169,39 @@ pub fn extract_token(headers: &HeaderMap) -> Option<String> {
         }
     }
     None
+}
+
+/// Verifies the request's HS512 JWT and resolves the active user row from the DB.
+/// Rejects missing/invalid/expired tokens (`401`) and blacklisted users (`403`).
+pub async fn resolve_auth_user(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<AuthUser, ApiError> {
+    let token =
+        extract_token(headers).ok_or_else(|| ApiError::Unauthorized("Unauthorized".to_string()))?;
+    let claims = verify_jwt(&token, &state.config.jwt_secret)
+        .map_err(|_| ApiError::Unauthorized("Invalid or expired token".to_string()))?;
+    let pool = state.db.get().await.map_err(|_| ApiError::Internal)?;
+    let row = sqlx::query("SELECT id, username, role, blacklisted FROM users WHERE username = $1")
+        .bind(&claims.sub)
+        .fetch_optional(&pool)
+        .await
+        .map_err(|_| ApiError::Internal)?
+        .ok_or_else(|| ApiError::Unauthorized("Unauthorized".to_string()))?;
+
+    let blacklisted: bool = row.get("blacklisted");
+    if blacklisted {
+        return Err(ApiError::Forbidden("Account is disabled".to_string()));
+    }
+    let role_str: String = row.get("role");
+    let role = Role::parse(&role_str)
+        .ok_or_else(|| ApiError::Forbidden("Invalid account role".to_string()))?;
+
+    Ok(AuthUser {
+        id: row.get("id"),
+        username: row.get("username"),
+        role,
+    })
 }
 
 #[cfg(test)]

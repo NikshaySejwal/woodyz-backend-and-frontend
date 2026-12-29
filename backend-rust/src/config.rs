@@ -12,6 +12,7 @@ pub struct AppConfig {
     pub origin_verify_secret: Option<String>,
     pub commerce_enabled: bool,
     pub sendgrid_api_key: Option<String>,
+    pub email_from: String,
     pub audit_retention_days: i64,
 }
 
@@ -62,6 +63,7 @@ impl AppConfig {
             origin_verify_secret: non_empty("ORIGIN_VERIFY_SECRET"),
             commerce_enabled: parse_bool("APP_COMMERCE_ENABLED", false),
             sendgrid_api_key: non_empty("SENDGRID_API_KEY"),
+            email_from: non_empty("EMAIL_FROM").unwrap_or_else(|| "noreply@woodyz.in".to_string()),
             audit_retention_days,
         })
     }
