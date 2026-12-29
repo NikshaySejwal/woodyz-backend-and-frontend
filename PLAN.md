@@ -145,21 +145,21 @@ Every single item below maps 1:1 to `backend/src/main/java/com/example/woodyzbac
 - [x] Initialize `backend-rust/` (`Cargo.toml`, config loader, `sqlx` Postgres pool + DSQL IAM token refresh + OCC `40001` retry helper, uniform error type, CORS, security headers, `X-Origin-Verify` middleware, tracing).
 - [x] Write DSQL-compatible SQL migrations for all **23 entity tables** + `manufacturing_catalog_materials` + `rate_limits` + `document_sequences` (zero RLS, zero triggers, zero `SERIAL`, zero PG extensions; `CREATE INDEX ASYNC` split into `0002_indexes_dsql.sql`).
 - [ ] Apply & test migrations against live Aurora DSQL (Phase 4) — no legacy data migration; launch uses a fresh empty DB (old data was dummy data only).
-- [ ] Implement remaining core helpers: S3 presigned storage service (`storage.rs`) and bootstrap CLI subcommand for initial admin + optional opt-in demo seed. (Done: JWT HS512, bcrypt, role/ownership extractors, AES-256-GCM cipher, DSQL rate-limit middleware, admin audit middleware, SendGrid client.)
+- [x] Implement core helpers: JWT HS512, bcrypt, role/ownership extractors, AES-256-GCM cipher, DSQL rate-limit middleware, admin audit middleware, SendGrid client, S3 presigned storage service (`storage.rs`), `document_sequences` helper (`sequences.rs`), daily cleanup job (`jobs.rs`), and `--bootstrap-admin` CLI mode.
 - [x] Port `AuthController`, `UserProfileController`, `UserController`, `ConfigController`, `StaticPageController` (health + policy routes).
 - **Exit gate:** `cargo test` covers JWT, RBAC denials, encryption roundtrip, rate limiter, OCC retry, password hashing, and auth flows; `cargo clippy -- -D warnings` clean.
 
 ### Phase 2 — Storefront & Public/Admin Core Routes
-- [ ] Port `ProductController`, `PublicProductImageController` (S3 upload/read), `ReviewController`, `CouponController`, `OrderController` (atomic stock decrement with `40001` retry + status history), `PaymentController` (validation before disabled check), `SupportTicketController` (encrypted fields + SendGrid), `AnalyticsController`, `AdminSearchController`.
-- [ ] Verify exact JSON shapes against [API_ROUTE_INVENTORY.md](API_ROUTE_INVENTORY.md) and [pacts/woodyz-frontend-woodyz-backend.json](pacts/woodyz-frontend-woodyz-backend.json) (array when unpaged capped at 100, `{items, page, size, totalElements, totalPages, hasNext, hasPrevious}` when paged, max size 100).
+- [x] Port `ProductController`, `PublicProductImageController` (S3 upload/presigned redirect), `ReviewController`, `CouponController`, `OrderController`, `PaymentController` (validation before disabled check; `DemoPaymentController` excluded), `SupportTicketController` (encrypted fields), `AnalyticsController`, `AdminSearchController`.
+- [ ] Verify live JSON shapes against [API_ROUTE_INVENTORY.md](API_ROUTE_INVENTORY.md) and run `woodyz-frontend/tests/api.pact.test.mjs` against local `backend-rust/` + live DB / Aurora DSQL (Phase 4).
 - **Exit gate:** `woodyz-frontend/tests/api.pact.test.mjs` passes against local `backend-rust/`; negative `401`/`403` tests pass for every protected route.
 
 ### Phase 3 — Manufacturing, ERP Inventory, Parties, POs & GST Billing
-- [ ] Port `ManufacturingQuoteRequestController`, `PublicManufacturingContentController`, `AdminManufacturingContentController`, `PublicManufacturingCatalogController`, `AdminManufacturingCatalogController`, `AdminManufacturingQuoteController`.
-- [ ] Port `AdminManufacturingOperationsController` (estimates, GST totals, convert-to-job, convert-to-invoice, jobs).
-- [ ] Port `AdminInventoryController` (ledger-only stock updates, required adjustment reason, append-only `stock_movements`, summary).
-- [ ] Port `AdminBillingController` (parties + duplicate check, POs + atomic receive, billing preview, draft/issue/immutable invoices with atomic `INV-FY-####` / `PO-YYYY-####`, payments, balances, expenses, summary).
-- [ ] Implement EventBridge Scheduler handler (`src/jobs.rs`) for daily audit retention + expired `rate_limits` + expired `password_reset_tokens` cleanup.
+- [x] Port `ManufacturingQuoteRequestController`, `PublicManufacturingContentController`, `AdminManufacturingContentController`, `PublicManufacturingCatalogController`, `AdminManufacturingCatalogController`, `AdminManufacturingQuoteController`.
+- [x] Port `AdminManufacturingOperationsController` (estimates, GST totals, convert-to-job, convert-to-invoice, jobs).
+- [x] Port `AdminInventoryController` (ledger-only stock updates, required adjustment reason, append-only `stock_movements`, summary).
+- [x] Port `AdminBillingController` (parties + duplicate check, POs + atomic receive, billing preview, draft/issue/immutable invoices with atomic `INV-FY-####` / `PO-YYYY-####`, payments, balances, expenses, summary).
+- [x] Implement daily cleanup logic (`src/jobs.rs`, `--job cleanup`) for audit retention + expired `rate_limits` + expired `password_reset_tokens` (EventBridge Scheduler target wiring in Phase 4).
 - **Exit gate:** Full parity tests pass across all 24 controllers (GST CGST/SGST/IGST math, immutable issued invoices, ledger-only stock, PO partial/full receipt, staff RBAC matrix across all 8 roles); `cargo lambda build --release --arm64` succeeds cleanly.
 
 ### Phase 4 — AWS Provisioning & Preview Verification (`ap-south-1`)

@@ -1,10 +1,13 @@
 pub mod admin_search;
 pub mod analytics;
 pub mod auth;
+pub mod billing;
 pub mod config;
 pub mod coupons;
+pub mod inventory;
 pub mod manufacturing_catalog;
 pub mod manufacturing_content;
+pub mod manufacturing_ops;
 pub mod manufacturing_quotes;
 pub mod orders;
 pub mod payments;

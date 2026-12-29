@@ -5,10 +5,12 @@ pub mod crypto;
 pub mod db;
 pub mod email;
 pub mod error;
+pub mod jobs;
 pub mod pagination;
 pub mod rate_limit;
 pub mod routes;
 pub mod security;
+pub mod sequences;
 pub mod state;
 pub mod storage;
 
@@ -39,6 +41,9 @@ pub fn build_app_router(state: AppState) -> Router {
         .merge(routes::manufacturing_quotes::router())
         .merge(routes::manufacturing_content::router())
         .merge(routes::manufacturing_catalog::router())
+        .merge(routes::manufacturing_ops::router())
+        .merge(routes::inventory::router())
+        .merge(routes::billing::router())
         .layer(middleware::from_fn_with_state(
             state.clone(),
             audit::admin_audit_middleware,
@@ -108,6 +113,9 @@ mod tests {
             s3_bucket: None,
             s3_key_prefix: "uploads".to_string(),
             stripe_webhook_secret: None,
+            company_gst_state_code: None,
+            company_gstin: None,
+            company_billing_address: None,
         };
         let pool = PgPoolOptions::new()
             .connect_lazy("postgres://unused:unused@127.0.0.1:5432/unused")
@@ -189,6 +197,15 @@ mod tests {
             "/api/admin/manufacturing/quotes",
             "/api/admin/manufacturing-content",
             "/api/admin/manufacturing/catalog",
+            "/api/admin/manufacturing/estimates",
+            "/api/admin/manufacturing/jobs",
+            "/api/admin/manufacturing/invoices",
+            "/api/admin/inventory/items",
+            "/api/admin/parties",
+            "/api/admin/purchase-orders",
+            "/api/admin/billing/summary",
+            "/api/admin/billing/invoices",
+            "/api/admin/billing/expenses",
         ] {
             let resp = app
                 .clone()
