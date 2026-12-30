@@ -102,17 +102,29 @@ jobs:
             DEL_PROT="true"
             ALLOW_LOCAL="false"
             ORIGIN="${FRONTEND_ORIGIN:-https://woodyz.in}"
+            DDB_RCU="15"
+            DDB_WCU="15"
+            DDB_GSI1_RCU="3"
+            DDB_GSI1_WCU="3"
           else
             DEL_PROT="false"
             ALLOW_LOCAL="true"
             ORIGIN="${FRONTEND_ORIGIN:-https://preview-5xmf--woodyz-web.amplify.app}"
+            DDB_RCU="5"
+            DDB_WCU="5"
+            DDB_GSI1_RCU="2"
+            DDB_GSI1_WCU="2"
           fi
           terraform apply -auto-approve \
             -var="environment=${TARGET_ENV}" \
             -var="aws_region=${AWS_REGION}" \
             -var="frontend_origin=${ORIGIN}" \
             -var="cors_allow_http_localhost=${ALLOW_LOCAL}" \
-            -var="deletion_protection_enabled=${DEL_PROT}"
+            -var="deletion_protection_enabled=${DEL_PROT}" \
+            -var="dynamodb_read_capacity=${DDB_RCU}" \
+            -var="dynamodb_write_capacity=${DDB_WCU}" \
+            -var="dynamodb_gsi1_read_capacity=${DDB_GSI1_RCU}" \
+            -var="dynamodb_gsi1_write_capacity=${DDB_GSI1_WCU}"
           echo "API_BASE_URL=$(terraform output -raw api_base_url)" >> "$GITHUB_ENV"
           echo "DYNAMODB_TABLE=$(terraform output -raw dynamodb_table_name)" >> "$GITHUB_ENV"
 
