@@ -109,7 +109,7 @@ jobs:
           else
             DEL_PROT="false"
             ALLOW_LOCAL="true"
-            ORIGIN="${FRONTEND_ORIGIN:-https://preview-5xmf--woodyz-web.amplify.app}"
+            ORIGIN="${FRONTEND_ORIGIN:-https://beta.woodyz.in}"
             DDB_RCU="5"
             DDB_WCU="5"
             DDB_GSI1_RCU="2"
