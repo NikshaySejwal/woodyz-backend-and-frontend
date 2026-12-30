@@ -15,11 +15,11 @@ output "lambda_function_name" {
 }
 
 output "cloudfront_domain" {
-  value = aws_cloudfront_distribution.api.domain_name
+  value = var.cloudfront_enabled ? aws_cloudfront_distribution.api[0].domain_name : ""
 }
 
 output "api_base_url" {
-  value = "https://${aws_cloudfront_distribution.api.domain_name}"
+  value = var.cloudfront_enabled ? "https://${aws_cloudfront_distribution.api[0].domain_name}" : trimsuffix(aws_lambda_function_url.api.function_url, "/")
 }
 
 output "ssm_bootstrap_admin_password_param" {
