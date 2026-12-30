@@ -132,7 +132,7 @@ export default function ManufacturingPage() {
           </div>
         </header>
 
-        <main>
+        <div>
           <section className="relative overflow-hidden bg-[#222321] text-white">
             <div className="absolute inset-y-0 right-0 hidden w-2/5 bg-[radial-gradient(ellipse_at_center,_rgba(201,115,37,0.25),_transparent_65%)] lg:block" aria-hidden="true" />
             <div className="relative mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[1.1fr_.9fr] lg:items-end">
@@ -296,7 +296,7 @@ export default function ManufacturingPage() {
               </div>
             </div>
           </section>
-        </main>
+        </div>
 
         <footer className="bg-[#222321] px-5 py-8 text-white sm:px-8">
           <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-sm sm:flex-row sm:items-center">

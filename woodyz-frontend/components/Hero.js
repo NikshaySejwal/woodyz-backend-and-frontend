@@ -22,7 +22,7 @@ const Hero = () => {
 
           <p className="text-xl md:text-2xl font-medium text-charcoal/80 max-w-lg leading-relaxed">
             Playful wooden toys for{' '}
-            <span className="text-sage border-b-4 border-sage/30">curious little explorers</span>
+            <span className="text-sage border-b-4 border-sage/30">curious little explorers</span>{' '}
             and joyful homes.
           </p>
 

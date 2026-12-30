@@ -49,3 +49,27 @@ variable "cloudfront_enabled" {
   type        = bool
   default     = false
 }
+
+variable "dynamodb_read_capacity" {
+  description = "Base table RCU (keep sum of all tables + GSIs <= 25 for Always Free)."
+  type        = number
+  default     = 20
+}
+
+variable "dynamodb_write_capacity" {
+  description = "Base table WCU (keep sum of all tables + GSIs <= 25 for Always Free)."
+  type        = number
+  default     = 20
+}
+
+variable "dynamodb_gsi1_read_capacity" {
+  description = "GSI1 RCU (keep sum of all tables + GSIs <= 25 for Always Free)."
+  type        = number
+  default     = 5
+}
+
+variable "dynamodb_gsi1_write_capacity" {
+  description = "GSI1 WCU (keep sum of all tables + GSIs <= 25 for Always Free)."
+  type        = number
+  default     = 5
+}

@@ -80,8 +80,8 @@ resource "aws_ssm_parameter" "bootstrap_admin_password" {
 resource "aws_dynamodb_table" "main" {
   name                        = "${local.name_prefix}-data"
   billing_mode                = "PROVISIONED"
-  read_capacity               = 20
-  write_capacity              = 20
+  read_capacity               = var.dynamodb_read_capacity
+  write_capacity              = var.dynamodb_write_capacity
   hash_key                    = "PK"
   range_key                   = "SK"
   deletion_protection_enabled = var.deletion_protection_enabled
@@ -111,8 +111,8 @@ resource "aws_dynamodb_table" "main" {
     hash_key        = "GSI1PK"
     range_key       = "GSI1SK"
     projection_type = "ALL"
-    read_capacity   = 5
-    write_capacity  = 5
+    read_capacity   = var.dynamodb_gsi1_read_capacity
+    write_capacity  = var.dynamodb_gsi1_write_capacity
   }
 
   ttl {

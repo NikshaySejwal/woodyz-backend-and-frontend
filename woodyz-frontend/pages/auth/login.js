@@ -87,6 +87,7 @@ export default function Login() {
                 <PasswordInput
                   id="login-password"
                   label="Password"
+                  autoComplete="current-password"
                   value={password}
                   error={fieldErrors.password}
                   onChange={(e) => {

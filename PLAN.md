@@ -186,6 +186,7 @@ Every single item below maps 1:1 to `backend/src/main/java/com/example/woodyzbac
 - **Exit gate:** Production live on `woodyz.in` + `api.woodyz.in` with valid TLS and verified smoke checks.
 
 ### Phase 6 — Post-Launch Hardening & Cleanup
+- [ ] **Future scope / backlog (added 2026-12-30) — CloudFront verification (needed for `api.woodyz.in`):** AWS project returned `AccessDenied: Your account must be verified before you can add new CloudFront resources`. Contact AWS Support to verify CloudFront, then flip `cloudfront_enabled = true` in Terraform to place CloudFront + `X-Origin-Verify` back in front of the Lambda Function URL (until then, the Function URL accepts direct HTTPS traffic guarded by JWT HS512, RBAC, strict CORS, security headers, and DynamoDB rate limiting).
 - [ ] **Future scope (deferred 2026-12-30):** Add GST issuer details (`APP_COMPANY_GST_STATE_CODE`, `APP_COMPANY_GSTIN`, `APP_COMPANY_BILLING_ADDRESS`) to SSM/Terraform so billing routes leave `503`.
 - [ ] **Future scope (deferred 2026-12-30):** Add `SENDGRID_API_KEY` to SSM/Terraform and SendGrid Domain Authentication DKIM CNAMEs in GoDaddy (`_dmarc` is `p=quarantine`).
 - [ ] **Only after live demo + explicit user confirmation:** Remove Java `backend/` and unused Docker/Oracle configs.
