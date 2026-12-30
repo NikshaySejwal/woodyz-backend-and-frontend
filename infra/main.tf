@@ -7,6 +7,24 @@ locals {
   ssm_prefix         = "/${var.project_name}/${var.environment}"
   uploads_bucket_arn = aws_s3_bucket.uploads.arn
   function_url_host  = replace(replace(aws_lambda_function_url.api.function_url, "https://", ""), "/", "")
+  lambda_base_env = {
+    DB_BACKEND                    = "dynamodb"
+    DYNAMODB_TABLE                = aws_dynamodb_table.main.name
+    S3_BUCKET                     = aws_s3_bucket.uploads.bucket
+    S3_KEY_PREFIX                 = "uploads"
+    APP_JWT_SECRET                = random_password.jwt_secret.result
+    SUPPORT_ENCRYPTION_KEY        = random_password.support_encryption_key.result
+    FRONTEND_ORIGIN               = var.frontend_origin
+    APP_CORS_ALLOW_HTTP_LOCALHOST = var.cors_allow_http_localhost ? "true" : "false"
+    APP_COMMERCE_ENABLED          = "false"
+    APP_RATE_LIMIT_ENABLED        = "true"
+    EMAIL_FROM                    = "noreply@woodyz.in"
+    APP_AUDIT_RETENTION_DAYS      = "365"
+    RUST_LOG                      = "info"
+  }
+  lambda_env = var.cloudfront_enabled ? merge(local.lambda_base_env, {
+    ORIGIN_VERIFY_SECRET = random_password.origin_verify_secret.result
+  }) : local.lambda_base_env
 }
 
 # --- Runtime secrets generated locally into state & SSM SecureString (never committed) ---
@@ -249,22 +267,7 @@ resource "aws_lambda_function" "api" {
   timeout          = 30
 
   environment {
-    variables = {
-      DB_BACKEND                    = "dynamodb"
-      DYNAMODB_TABLE                = aws_dynamodb_table.main.name
-      S3_BUCKET                     = aws_s3_bucket.uploads.bucket
-      S3_KEY_PREFIX                 = "uploads"
-      APP_JWT_SECRET                = random_password.jwt_secret.result
-      SUPPORT_ENCRYPTION_KEY        = random_password.support_encryption_key.result
-      ORIGIN_VERIFY_SECRET          = random_password.origin_verify_secret.result
-      FRONTEND_ORIGIN               = var.frontend_origin
-      APP_CORS_ALLOW_HTTP_LOCALHOST = var.cors_allow_http_localhost ? "true" : "false"
-      APP_COMMERCE_ENABLED          = "false"
-      APP_RATE_LIMIT_ENABLED        = "true"
-      EMAIL_FROM                    = "noreply@woodyz.in"
-      APP_AUDIT_RETENTION_DAYS      = "365"
-      RUST_LOG                      = "info"
-    }
+    variables = local.lambda_env
   }
 
   depends_on = [
@@ -289,14 +292,17 @@ resource "aws_lambda_permission" "function_url_public" {
 # --- CloudFront front door (default *.cloudfront.net cert for preview; injects X-Origin-Verify) ---
 
 data "aws_cloudfront_cache_policy" "caching_disabled" {
-  name = "Managed-CachingDisabled"
+  count = var.cloudfront_enabled ? 1 : 0
+  name  = "Managed-CachingDisabled"
 }
 
 data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
-  name = "Managed-AllViewerExceptHostHeader"
+  count = var.cloudfront_enabled ? 1 : 0
+  name  = "Managed-AllViewerExceptHostHeader"
 }
 
 resource "aws_cloudfront_distribution" "api" {
+  count           = var.cloudfront_enabled ? 1 : 0
   enabled         = true
   is_ipv6_enabled = true
   comment         = "${local.name_prefix} Rust API front door"
@@ -324,8 +330,8 @@ resource "aws_cloudfront_distribution" "api" {
     allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
     cached_methods           = ["GET", "HEAD", "OPTIONS"]
     compress                 = true
-    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
-    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
+    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled[0].id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host[0].id
   }
 
   restrictions {
@@ -358,9 +364,9 @@ data "aws_iam_policy_document" "scheduler_assume" {
     }
 
     condition {
-      test     = "ArnLike"
+      test     = "StringEquals"
       variable = "aws:SourceArn"
-      values   = ["arn:aws:scheduler:${var.aws_region}:${data.aws_caller_identity.current.account_id}:schedule/default/${local.schedule_name}"]
+      values   = ["arn:aws:scheduler:${var.aws_region}:${data.aws_caller_identity.current.account_id}:schedule-group/default"]
     }
   }
 }
@@ -399,4 +405,6 @@ resource "aws_scheduler_schedule" "daily_cleanup" {
     role_arn = aws_iam_role.scheduler_exec.arn
     input    = jsonencode({ job = "cleanup" })
   }
+
+  depends_on = [aws_iam_role_policy.scheduler_permissions]
 }

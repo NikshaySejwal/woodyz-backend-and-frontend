@@ -43,3 +43,9 @@ variable "deletion_protection_enabled" {
   type        = bool
   default     = false
 }
+
+variable "cloudfront_enabled" {
+  description = "Front Lambda Function URL with CloudFront + X-Origin-Verify (requires AWS Support CloudFront verification on new projects)."
+  type        = bool
+  default     = false
+}
