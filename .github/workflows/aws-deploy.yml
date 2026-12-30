@@ -48,7 +48,7 @@ jobs:
       - name: Verify required GitHub configuration
         env:
           AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET || secrets.TF_STATE_BUCKET }}
         run: |
           if [ -z "$AWS_DEPLOY_ROLE_ARN" ] || [ -z "$TF_STATE_BUCKET" ]; then
             echo "Set secret AWS_DEPLOY_ROLE_ARN (OIDC role) and variable TF_STATE_BUCKET before deploying."
@@ -85,7 +85,7 @@ jobs:
       - name: Provision backend infrastructure with Terraform
         working-directory: infra
         env:
-          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET || secrets.TF_STATE_BUCKET }}
           FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN || 'https://woodyz.in' }}
         run: |
           cat > backend.override.tf <<EOF
