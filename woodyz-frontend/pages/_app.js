@@ -1,3 +1,4 @@
+import App from 'next/app';
 import '../styles/globals.css';
 import Layout from '../components/Layout';
 import { AuthProvider } from '../context/AuthContext';
@@ -40,5 +41,14 @@ function MyApp({ Component, pageProps }) {
     </ToastProvider>
   );
 }
+
+// Workaround for @aws-amplifygen3/adapter-nextjs 1.1.1 + Next.js 16.4.6 Pages Router:
+// prerendered static pages are emitted extensionless into .amplify/static and served
+// as application/octet-stream (aborting direct browser navigation). Disabling Automatic
+// Static Optimization keeps every page route SSR (text/html; charset=utf-8).
+MyApp.getInitialProps = async (appContext) => {
+  const appProps = await App.getInitialProps(appContext);
+  return { ...appProps };
+};
 
 export default MyApp;

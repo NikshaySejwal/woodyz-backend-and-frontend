@@ -353,9 +353,3 @@ export default function AdminDashboard() {
     </>
   );
 }
-
-// Force SSR so Amplify Gen 3's Next.js adapter does not emit an extensionless
-// static file at .amplify/static/admin that collides with the .amplify/static/admin/ directory.
-export async function getServerSideProps() {
-  return { props: {} };
-}
