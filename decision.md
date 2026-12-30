@@ -1,6 +1,6 @@
 # Project Decisions (`woodyz.in`)
 
-Concise, living record of active decisions. Superseded earlier Oracle-only notes remain in [deployment/oracle-decisions.md](deployment/oracle-decisions.md).
+Concise, living record of active decisions. Legacy Java Spring Boot, Docker, and Oracle fallback files were removed in post-launch cleanup on 2026-12-30.
 
 ## Locked Architecture (2026-12-29)
 - **No hybrid backend — maximum Rust efficiency & minimal lifetime cost:**
