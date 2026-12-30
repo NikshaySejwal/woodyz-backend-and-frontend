@@ -313,3 +313,9 @@ export default function AdminBilling() {
     </form></Modal>}
   </>;
 }
+
+// Force SSR so Amplify Gen 3's Next.js adapter does not emit an extensionless
+// static file at .amplify/static/admin/billing that collides with /admin/billing/print/[id].
+export async function getServerSideProps() {
+  return { props: {} };
+}
