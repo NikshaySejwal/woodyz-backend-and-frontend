@@ -86,7 +86,7 @@ jobs:
         working-directory: infra
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET || secrets.TF_STATE_BUCKET }}
-          FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN || 'https://woodyz.in' }}
+          FRONTEND_ORIGIN: ${{ vars.FRONTEND_ORIGIN }}
         run: |
           cat > backend.override.tf <<EOF
           terraform {
@@ -101,14 +101,16 @@ jobs:
           if [ "$TARGET_ENV" = "production" ]; then
             DEL_PROT="true"
             ALLOW_LOCAL="false"
+            ORIGIN="${FRONTEND_ORIGIN:-https://woodyz.in}"
           else
             DEL_PROT="false"
             ALLOW_LOCAL="true"
+            ORIGIN="${FRONTEND_ORIGIN:-https://preview-5xmf--woodyz-web.amplify.app}"
           fi
           terraform apply -auto-approve \
             -var="environment=${TARGET_ENV}" \
             -var="aws_region=${AWS_REGION}" \
-            -var="frontend_origin=${FRONTEND_ORIGIN}" \
+            -var="frontend_origin=${ORIGIN}" \
             -var="cors_allow_http_localhost=${ALLOW_LOCAL}" \
             -var="deletion_protection_enabled=${DEL_PROT}"
           echo "API_BASE_URL=$(terraform output -raw api_base_url)" >> "$GITHUB_ENV"
