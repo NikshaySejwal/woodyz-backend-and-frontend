@@ -18,8 +18,8 @@ const Layout = ({ children }) => {
       <Head>
         <title>WOODYZ | Wooden Toys & Products</title>
         <meta name="description" content="WOODYZ wooden toys and products for thoughtful play." />
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="apple-touch-icon" href="/favicon.ico" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/favicon.svg" />
       </Head>
 
       {!isManufacturingPage && !isAdminPage && <AnnouncementBar />}

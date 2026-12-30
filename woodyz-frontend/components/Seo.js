@@ -1,7 +1,7 @@
 import Head from 'next/head';
 
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://woodyz.in').replace(/\/+$/, '');
-const defaultImage = `${siteUrl}/favicon.ico`;
+const defaultImage = `${siteUrl}/images/blocks.png`;
 
 export default function Seo({
   title,
